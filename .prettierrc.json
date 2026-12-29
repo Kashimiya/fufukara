@@ -1,0 +1,9 @@
+{
+  "plugins": ["prettier-plugin-svelte"],
+  "printWidth": 108,
+  "singleQuote": true,
+  "trailingComma": "all",
+  "semi": true,
+  "svelteSortOrder": "options-scripts-markup-styles",
+  "overrides": [{"files": "*.svelte", "options": {"parser": "svelte"}}]
+}

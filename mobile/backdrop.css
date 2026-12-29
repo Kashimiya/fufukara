@@ -1,0 +1,203 @@
+@import './hardware.css';
+.backdrop,
+.effects,
+.backdrop .coast,
+.halftone,
+.ocean,
+.beam,
+.window {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.backdrop {
+  isolation: isolate;
+  z-index: 0;
+  --gear: 0turn;
+}
+.effects {
+  z-index: 1;
+}
+.backdrop .coast {
+  background:
+    linear-gradient(90deg, #080e29fa 0%, #0e1431e0 25%, #1813447d 53%, transparent 79%),
+    linear-gradient(transparent 30%, #090e250c 58%, #080d26ab 80%, #050a20 100%),
+    url('/bay.svg') center/100% 100% no-repeat,
+    #141741;
+}
+.backdrop .window {
+  background:
+    linear-gradient(180deg, #0f071263, transparent 26%, transparent 64%, #0b0712b0),
+    url('/night.webp') center/cover no-repeat,
+    #0a0b12;
+}
+.backdrop .halftone {
+  background: radial-gradient(circle, #17132481 1px, transparent 1.3px) 0 0/5px 5px;
+  mask-image: linear-gradient(90deg, transparent 20%, #000 90%);
+  transform: skewX(-15deg);
+}
+.backdrop .ink {
+  position: absolute;
+  right: -3%;
+  top: -4%;
+  font:
+    italic 1000 46vw/0.9 Impact,
+    'Arial Black',
+    sans-serif;
+  letter-spacing: -0.12em;
+  transform: skewX(-8deg) rotate(-8deg);
+  opacity: 0.085;
+}
+.backdrop .air {
+  position: absolute;
+  right: 5vw;
+  top: 63%;
+  font:
+    italic 1000 3.8vw/1 Impact,
+    'Arial Black',
+    sans-serif;
+  letter-spacing: -0.07em;
+  transform: rotate(-11deg);
+  border: 0.3vw solid #100f11;
+  background: #ff77ca;
+  box-shadow: 0.5vw 0.57vw 0 #100f11;
+  color: #100f11;
+  padding: 0.48vw 1.7vw;
+}
+.backdrop .ocean {
+  background:
+    radial-gradient(ellipse at 89% 13%, #fff 0%, #c9feff 6%, #44dfef 18%, transparent 44%),
+    linear-gradient(157deg, #0750b2, #076bdd 46%, #01cde2 74%, #5aefbf);
+}
+.backdrop .beam {
+  background: repeating-conic-gradient(
+    from 180deg at 87% -17%,
+    #c6f9ff40 0deg 3deg,
+    transparent 8deg 16deg
+  );
+  mask-image: linear-gradient(#000, transparent);
+  filter: blur(4px);
+}
+.backdrop .aqua-ribbon {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+.backdrop .ocean:after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background:
+    linear-gradient(90deg, #063e93cf 16%, #005eac83 54%, transparent 80%),
+    linear-gradient(transparent 71%, #006cbeb0 93%);
+}
+.backdrop .sphere {
+  position: absolute;
+  border-radius: 50%;
+  aspect-ratio: 1;
+  background: radial-gradient(
+    ellipse at 27% 13%,
+    #fff9 0 3%,
+    #9ed3ff1a 15%,
+    #5d6deb12 55%,
+    #fff9 83%,
+    #fff1
+  );
+  box-shadow:
+    inset 0.1em 0.2em 0.5em white,
+    inset -0.1em -0.5em 0.7em #5afff7a9,
+    0 6px 11px #2448a53a;
+  animation: float 5s ease-in-out infinite alternate paused;
+  animation-delay: calc(var(--drift, 0s) - var(--i) * 0.47s);
+}
+.backdrop .sphere:before {
+  content: '';
+  position: absolute;
+  left: 21%;
+  top: 7%;
+  width: 55%;
+  height: 28%;
+  border-radius: 50%;
+  background: linear-gradient(#fff, #fff1);
+  transform: rotate(-17deg);
+}
+.backdrop .fish {
+  position: absolute;
+  right: 6.5%;
+  top: 23%;
+  width: 18%;
+  filter: drop-shadow(0 7px 14px #006eb378);
+  transform: rotate(-9deg);
+  animation: float 4.8s alternate infinite ease-in-out paused;
+  animation-delay: var(--drift, 0s);
+}
+.backdrop .fish svg {
+  display: block;
+  width: 100%;
+}
+@keyframes float {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: -3svw 9svh;
+  }
+}
+@media (orientation: portrait) {
+  .backdrop .coast {
+    background-size:
+      100% 100%,
+      100% 100%,
+      auto 71%;
+    background-position:
+      center,
+      center,
+      84% center;
+  }
+  .backdrop .window {
+    background-position:
+      center,
+      67% center;
+  }
+  .backdrop .record {
+    width: 74vw;
+    top: 13%;
+    right: -14%;
+  }
+  .backdrop .air {
+    font-size: 6.8vw;
+    top: 33%;
+    right: 6%;
+  }
+  .backdrop .metal-star {
+    top: 21%;
+    width: 29vw;
+    right: 52%;
+  }
+  .backdrop .ink {
+    top: 17%;
+    font-size: 69vw;
+  }
+  .backdrop .spools {
+    height: 8%;
+    width: 48%;
+    top: 12%;
+  }
+  .backdrop .fish {
+    width: 42%;
+    top: 15%;
+  }
+}

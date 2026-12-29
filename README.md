@@ -1,0 +1,81 @@
+# fufukara
+
+一款给自己在 KTV 唱日韩歌用的离线提词器。AI 在进包房前做好歌曲包，手机负责让我看清下一句，跟上下一拍。
+
+![湾岸夜行舞台，天使出现时白翼展开](docs/screens/wings.webp)
+
+**同一个词可以有两种演出。** 内置练习曲《湾岸の天使》里，第一句的天使降临在站台上，白羽展开。唱到第五句的「堕ちた天使」时，光环断开，暗翼折落。
+
+| 湾岸夜行 · 降临 | 深夜电台 · 坠落 |
+| --- | --- |
+| ![海面与晚霞](docs/screens/bay.webp) | ![唱片店雨夜中的暗翼](docs/screens/fallen.webp) |
+
+编排见 [原始制包草稿](examples/bay.json)。效果写在具体的一次演唱位置，手机无需理解歌词、访问模型或监听现场音响。
+
+## 直接试唱
+
+安装自己构建的 Android 包，或用现代浏览器打开单文件版。首次启动会放入两首原创练习小样，分别为 36 秒日语和 30 秒韩语混英文。两条音轨是加了入音提示的**节拍引导**和**纯器乐**，均没有真人演唱。自己的包可放原唱和对应伴奏。
+
+- **包房**　默认静音。点歌进横屏。第一句开始时点「这句起唱」，歌词随你的入拍开始走。跟丢了可以点击下一句，或点段落名跳到任一次副歌。只想手翻可切换到手动模式。
+- **练习**　点曲库左下角切到在家练习。播放时切原唱与伴奏，或重复听当前句。点时间校准字幕，可单独记住该录音的偏移。
+- **修正**　长按主行或点「微调」，可以换字、保留罗马音、调整空格和换气。点旗子先记下来，长按旗子回看。想在其他歌沿用才勾「以后这样念」。
+- **歌单**　曲库加号加入今晚，能调整顺序。在家练习时，从已排好的歌单开始播放可连续播放。包房模式在歌尾等待确认，避免现场还没点下一首就抢跑。
+- **舞台**　从首页设置全局外观，从演唱页为该曲单独选择。关闭或减轻效果不改变歌词时间。点空白处可以找回工具栏。
+
+| 打歌现场 | 磁带机 | 千禧水族馆 |
+| --- | --- | --- |
+| ![荧光唱片](docs/screens/press.webp) | ![机械按键和发光屏幕](docs/screens/deck.webp) | ![透明气泡和水波](docs/screens/aqua.webp) |
+
+## 让 AI 做包
+
+安装 [fufukara Skill](skills/fufukara/SKILL.md) 后，在能访问歌曲文件的 Codex 会话里可以这样交代任务。
+
+> 用 $fufukara 处理我指定文件夹里的两首歌。优先使用现有伴奏，按我以前的读法处理谐音，结合整段歌词做几个卡点。生成可以直接导入的包，只告诉我需要处理的例外。
+
+先提供可用录音和歌词。缺少伴奏可用本地模型分离。已有可信时间轴时沿用，只有文本时可尝试本地强制对齐，结果不可靠就保留逐行或手动提词。用户自备的音乐与文字请按适用授权使用。
+
+手机在「设置 → 导出修正和歌单」生成 `.fufupatch`。将它交回 Skill，已确认偏好会写入个人版本化词库。手改保存在歌曲包之外，更新时需要录音、原句和读音能对应。重装前**保留原歌曲包和手改备份**。导出的修正没有整首音频。Android 和浏览器的存储独立，浏览器清站点数据会清掉本地曲库。
+
+## 从源码运行
+
+需要 Node.js 22.13 或更高版本、npm、FFmpeg 和 ffprobe。Node 24 为已测版本。FFmpeg 需要 MP3 编码和 WebP 支持。命令默认从 PATH 查找程序，也接受 `FFMPEG`、`FFPROBE` 两个绝对路径环境变量。Windows PowerShell 可以使用 `npm.cmd`。
+
+```sh
+npm ci
+npm run verify
+```
+
+这会检查类型、运行测试、生成示例、构建可复制的 Skill 和离线播放器。可直接打开 `out/fufukara.html`。原始示例位于 `examples/`，成品为 `out/bay.ktvpkg` 和 `out/pulse.ktvpkg`。
+
+| 命令 | 用途 |
+| --- | --- |
+| `npm run dev` | 在回环地址预览移动端 |
+| `npm run skill:install` | 安装到 `$CODEX_HOME/skills/fufukara`，缺省为 `~/.codex/skills/fufukara` |
+| `npm run skill:zip` | 生成可在其他设备解压的自包含 Skill，不含本机设置和模型权重 |
+| `npm run pack -- --help` | 查看制包、反馈和升级命令 |
+| `npm run test:ui` | 用 Chrome 检查构建版，含真实媒体播放、五种尺寸与修订保护 |
+| `npm run test:offline` | 对单文件离线版重复主流程 |
+| `npm run android` | 生成 Android 调试包与不可调试的个人侧载包，并逐文件核对资源 |
+| `npm run film` | 从实际界面逐帧生成两首示例的演示视频，需要 Chrome、FFmpeg 和 libx264 |
+| `npm run bench` | 测试每种动效的 Canvas 单帧开销，结果只代表当前机器 |
+
+测试和录制默认使用已安装的 Chrome，可用 `PW_CHANNEL` 选择 Playwright 支持的通道。命令与实现详见 [制包格式和架构](docs/design.md) 及 [构建与验证](docs/verification.md)。
+
+### 不装 Skill 也能验证格式
+
+```sh
+npm run pack -- build skills/fufukara/assets/mini.json out/mini.ktvpkg --base-only
+npm run pack -- verify out/mini.ktvpkg --detail
+```
+
+制包命令不会覆盖已有输出。要重做同一个录音请保留 ID、提高修订号并使用新文件名。升级原 gianfans 导出可运行 `npm run pack -- upgrade old.ktvpkg out/new.ktvpkg`。只迁移演唱所需的活动分组及其媒体，请保留原包。
+
+### Android
+
+安装 JDK 21、Android SDK Platform 36 及 Build Tools 35 / 36，设置 `JAVA_HOME` 和 `ANDROID_HOME`。Android Studio 打开 `android/` 即可。先从项目根目录构建 Web 资源。最低 API 26，需要可用的系统 WebView，建议保持更新。横屏、返回手势、常亮、原生播放和文件选择都交给 Android。没有网络、麦克风、媒体库或全盘存储权限。
+
+个人侧载包位于 `android/app/build/outputs/apk/personal/app-personal.apk`。它沿用本机 Android 开发签名，关闭调试。后续覆盖安装必须用同一签名。仓库没有打包个人密钥。正式分发前请自行配置独立签名。
+
+## 项目边界
+
+这是个人开源项目，没有账号、服务端、自动上传、桌面编辑器或音源下载器。欢迎研究词库、时间轴和动效的实现。基础程序与配套源码按 [GPL-3.0-only](LICENSE) 发布，第三方组件、演示素材和可选模型见 [来源和许可](THIRD_PARTY.md)。

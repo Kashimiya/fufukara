@@ -1,0 +1,4 @@
+<resources>
+    <string name="renderer_unavailable">演唱界面已暂停。请重新打开，或检查系统 WebView 版本。</string>
+    <string name="retry">重新打开</string>
+</resources>

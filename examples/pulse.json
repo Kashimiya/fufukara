@@ -1,0 +1,147 @@
+{
+  "song": {
+    "id": "demo-pulse",
+    "revision": 1,
+    "title": "파동 (PULSE)",
+    "artists": ["NEON 04"],
+    "aliases": ["波动","파동","padong"],
+    "edition": "原创节拍练习",
+    "album": "fufukara · 超频",
+    "lang": "ko",
+    "duration": 30000,
+    "timing": "word",
+    "theme": "press",
+    "color": "#fc559f"
+  },
+  "files": {
+    "cover": "assets/pulse.webp",
+    "original": {
+      "path": "../out/guide/pulse.mp3",
+      "origin": "guide"
+    },
+    "instrumental": {
+      "path": "assets/pulse.mp3",
+      "origin": "demo"
+    }
+  },
+  "lines": [
+    {
+      "id": "run",
+      "at": 3750,
+      "end": 7050,
+      "section": "主歌",
+      "text": "같이 가자 Tonight",
+      "translation": "今晚，一起出发",
+      "reading": "같이 가자 Tonight",
+      "times": [3750,4219,4688,5156,5625],
+      "writing": ["같","이"," 가","자"," Tonight"]
+    },
+    {
+      "id": "city",
+      "at": 7500,
+      "end": 10700,
+      "text": "도시의 불빛 아래",
+      "translation": "在城市的灯光下",
+      "reading": "도시에 불빛 아래",
+      "times": [7500,7969,8203,8438,8906,9375,9844],
+      "writing": ["도","시","의"," 불","빛"," 아","래"]
+    },
+    {
+      "id": "wave",
+      "at": 11250,
+      "end": 14250,
+      "text": "발끝에 파도가",
+      "translation": "浪花涌到脚尖",
+      "reading": "발끝에 파도가",
+      "times": [11250,11719,12188,12656,13125,13594],
+      "writing": ["발","끝","에"," 파","도","가"]
+    },
+    {
+      "id": "freeze",
+      "at": 15000,
+      "end": 18375,
+      "section": "停拍",
+      "text": "모두 멈춰 Freeze",
+      "translation": "都停下，就在此刻",
+      "reading": "모두 멈춰 Freeze",
+      "times": [15000,15469,15938,16406,16875],
+      "writing": ["모","두"," 멈","춰"," Freeze"]
+    },
+    {
+      "id": "jump",
+      "at": 18750,
+      "end": 22000,
+      "section": "副歌",
+      "text": "다시 뛰어 Higher",
+      "translation": "再跳一次，更高一点",
+      "reading": "다시 뛰어 Higher",
+      "times": [18750,19219,19688,20156,20625],
+      "writing": ["다","시"," 뛰","어"," Higher"]
+    },
+    {
+      "id": "two",
+      "at": 22500,
+      "end": 25800,
+      "text": "우리 둘이서",
+      "translation": "就我们两个人",
+      "reading": "우리 둘이서",
+      "times": [22500,22969,23438,23906,24375],
+      "writing": ["우","리"," 둘","이","서"]
+    },
+    {
+      "id": "cross",
+      "at": 26250,
+      "end": 29300,
+      "text": "새벽을 건너가",
+      "translation": "一起穿过黎明",
+      "reading": "새벽을 건너가",
+      "times": [26250,26719,27188,27656,28125,28594],
+      "writing": ["새","벽","을"," 건","너","가"]
+    }
+  ],
+  "events": [
+    {
+      "line": "run",
+      "unit": "u5",
+      "effect": "signal",
+      "duration": 1750,
+      "meaning": "开跑，信号灯掠过。"
+    },
+    {
+      "line": "wave",
+      "unit": "u4",
+      "effect": "tide",
+      "duration": 2150,
+      "meaning": "从脚尖翻起一层透明的海浪。"
+    },
+    {
+      "line": "freeze",
+      "unit": "u5",
+      "effect": "snow",
+      "duration": 1875,
+      "meaning": "空气突然冻结。"
+    },
+    {
+      "line": "jump",
+      "unit": "u1",
+      "effect": "spark",
+      "duration": 3500,
+      "power": 1,
+      "meaning": "重拍落下，全场彩纸喷发。"
+    },
+    {
+      "line": "two",
+      "unit": "u3",
+      "effect": "bloom",
+      "duration": 2400,
+      "meaning": "一对花瓣相遇。"
+    },
+    {
+      "line": "cross",
+      "unit": "u1",
+      "effect": "aurora",
+      "duration": 3150,
+      "meaning": "日出穿过云层。"
+    }
+  ]
+}

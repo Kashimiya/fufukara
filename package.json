@@ -1,0 +1,50 @@
+{
+  "name": "fufukara",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI prepares the song. You take the mic.",
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "predev": "node scripts/demo-assets.mjs",
+    "prebuild": "node scripts/demo-assets.mjs",
+    "pretest": "node scripts/demo-assets.mjs && node scripts/build-skill.mjs",
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "pack": "tsx tools/cli.ts",
+    "skill": "node scripts/build-skill.mjs",
+    "skill:zip": "node scripts/build-skill.mjs && node scripts/skill-zip.mjs",
+    "skill:install": "node scripts/install-skill.mjs",
+    "demo": "tsx examples/make.ts",
+    "check": "tsc --noEmit && svelte-check --tsconfig ./tsconfig.json --threshold error",
+    "test": "tsx --test tests/*.test.ts",
+    "test:ui": "node tests/browser.mjs && node tests/native-bridge.mjs",
+    "verify": "npm run check && npm test && npm run build && npm run offline",
+    "offline": "node scripts/standalone.mjs",
+    "android": "node scripts/android.mjs",
+    "film": "npm run build && node scripts/preview-film.mjs",
+    "bench": "node scripts/bench.mjs",
+    "test:offline": "node tests/browser.mjs --offline",
+    "format": "prettier --write mobile tools shared scripts tests examples/make.ts vite.config.ts svelte.config.js"
+  },
+  "dependencies": {
+    "fflate": "0.8.3",
+    "svelte": "5.63.0"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^6.2.0",
+    "@types/node": "^22.19.0",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.56.1",
+    "prettier": "^3.10.3",
+    "prettier-plugin-svelte": "^4.2.0",
+    "svelte-check": "^4.3.0",
+    "tsx": "^4.21.0",
+    "typescript": "~5.9.3",
+    "vite": "^7.3.0"
+  }
+}

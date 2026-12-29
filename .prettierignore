@@ -1,0 +1,9 @@
+dist/
+out/
+node_modules/
+package-lock.json
+android/
+mobile/public/
+test-results/
+skills/fufukara/runtime/
+examples/assets/

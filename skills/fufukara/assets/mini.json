@@ -1,0 +1,8 @@
+{
+  "song": {
+    "id":"rehearsal-01", "revision":1, "title":"空の色", "artists":["練習室"],
+    "lang":"ja", "duration":4500, "timing":"word", "theme":"bay"
+  },
+  "lines":[{"id":"sky-a","at":500,"end":3900,"section":"主歌","text":"空の色","reading":"そらの いろ","writing":["空","","の","色",""],"translation":"天空的颜色","times":[500,1000,1500,2100,2650]}],
+  "events":[{"line":"sky-a","unit":"u4","effect":"aurora","duration":1900,"power":0.68,"meaning":"颜色慢慢显现"}]
+}

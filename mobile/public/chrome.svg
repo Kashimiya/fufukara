@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+            <defs>
+              <linearGradient id="fc-metal" x2=".35" y2="1"><stop stop-color="#fff"/><stop offset=".24" stop-color="#a6acd6"/><stop offset=".31" stop-color="#fbffff"/><stop offset=".48" stop-color="#171737"/><stop offset=".64" stop-color="#f7f7ff"/><stop offset="1" stop-color="#404374"/></linearGradient>
+            </defs>
+            <path fill="url(#fc-metal)" stroke="#171222" stroke-width="2" d="M100 3Q101 80 174 29Q122 94 198 100Q123 106 174 175Q108 124 100 197Q96 126 26 175Q82 104 2 100Q77 93 26 27Q94 81 100 3"/>
+            <path fill="url(#fc-metal)" transform="rotate(91 100 100)" d="M100 6L109 85L168 35L116 95L188 100L116 106L168 168L108 115L100 191L94 114L34 169L84 106L12 100L85 94L33 33L94 85Z"/>
+          </svg>

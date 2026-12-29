@@ -1,0 +1,51 @@
+apply plugin: 'com.android.application'
+
+android {
+    namespace 'io.github.kashimiya.fufukara'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'io.github.kashimiya.fufukara'
+        minSdk 26
+        targetSdk 36
+        versionCode 1
+        versionName '0.1.0'
+        testInstrumentationRunner 'io.github.kashimiya.fufukara.PackInstrumentation'
+    }
+    buildTypes {
+        // Sideload build for the owner. Never publish the private development key.
+        personal {
+            initWith release
+            signingConfig signingConfigs.debug
+            debuggable false
+            jniDebuggable false
+        }
+    }
+    buildFeatures { buildConfig true }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    sourceSets.main.assets.srcDirs = [rootProject.file('../dist')]
+    sourceSets.androidTest.assets.srcDirs = [layout.buildDirectory.dir('generated/sample-packs')]
+    androidResources { noCompress += ['mp3','ogg','m4a','flac','wav','webp'] }
+    lint { abortOnError true }
+}
+dependencies { testImplementation 'junit:junit:4.13.2' }
+tasks.register('checkPlayer') {
+    doLast {
+        if (!rootProject.file('../dist/index.html').isFile() ||
+            !rootProject.file('../dist/demo/catalog.json').isFile()) {
+            throw new GradleException('Run npm run demo and npm run build first.')
+        }
+    }
+}
+preBuild.dependsOn('checkPlayer')
+tasks.register('prepareSamplePacks', Sync) {
+    from(rootProject.file('../out')) {
+        include 'bay.ktvpkg', 'pulse.ktvpkg'
+    }
+    into(layout.buildDirectory.dir('generated/sample-packs'))
+}
+tasks.matching { it.name == 'mergeDebugAndroidTestAssets' }.configureEach {
+    dependsOn('prepareSamplePacks')
+}

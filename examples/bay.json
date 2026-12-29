@@ -1,0 +1,160 @@
+{
+  "song": {
+    "id": "demo-bay",
+    "revision": 1,
+    "title": "湾岸の天使",
+    "artists": ["夜行線"],
+    "aliases": ["湾岸的天使","Wangan no Tenshi"],
+    "edition": "原创节拍练习",
+    "album": "fufukara · 夜航",
+    "lang": "ja",
+    "duration": 36000,
+    "timing": "word",
+    "theme": "bay",
+    "color": "#9a6bc8"
+  },
+  "files": {
+    "cover": "assets/bay.webp",
+    "original": {
+      "path": "../out/guide/bay.mp3",
+      "origin": "guide"
+    },
+    "instrumental": {
+      "path": "assets/bay.mp3",
+      "origin": "demo"
+    }
+  },
+  "lines": [
+    {
+      "id": "station",
+      "section": "主歌",
+      "at": 4000,
+      "end": 7600,
+      "text": "天使が駅に降りた",
+      "translation": "天使在车站落下",
+      "reading": "てんしが えきに おりた",
+      "times": [4000,4250,4500,4750,5000,5500,5750,6000,6500,7000],
+      "writing": ["天","","使","が","駅","","に","降","り","た"]
+    },
+    {
+      "id": "city",
+      "at": 8000,
+      "end": 11600,
+      "text": "羽音が街を包む",
+      "translation": "羽翼声裹住整座城",
+      "reading": "はおとが まちお つつむ",
+      "times": [8000,8250,8500,8750,9000,9250,9750,10000,10500,11000],
+      "writing": ["羽","音","","が","街","","を","包","","む"]
+    },
+    {
+      "id": "trace",
+      "at": 12000,
+      "end": 15300,
+      "text": "光を追いかけた",
+      "translation": "我追上那束光",
+      "reading": "ひかりお おいかけた",
+      "times": [12000,12250,12500,13000,13500,13750,14000,14250,14500],
+      "writing": ["光","","","を","追","い","か","け","た"]
+    },
+    {
+      "id": "glass",
+      "section": "转折",
+      "at": 16000,
+      "end": 19400,
+      "text": "ガラスに走るひび",
+      "translation": "玻璃上却爬满裂纹",
+      "reading": "ガラスに はしる ひび",
+      "times": [16000,16250,16500,17000,17500,17750,18000,18500,18750],
+      "writing": ["ガ","ラ","ス","に","走","","る","ひ","び"]
+    },
+    {
+      "id": "fall",
+      "at": 20000,
+      "end": 23500,
+      "text": "君は堕ちた天使",
+      "translation": "你是坠落的天使",
+      "reading": "きみわ おちた てんし",
+      "times": [20000,20250,20500,21000,21250,21500,22000,22250,22500],
+      "writing": ["君","","は","堕","ち","た","天","","使"]
+    },
+    {
+      "id": "storm",
+      "at": 24000,
+      "end": 26600,
+      "text": "黒い雨が降る",
+      "translation": "黑雨倾泻而下",
+      "reading": "くろい あめが ふる",
+      "times": [24000,24250,24500,24750,25000,25250,25500,26000],
+      "writing": ["黒","","い","雨","","が","降","る"]
+    },
+    {
+      "id": "reach",
+      "section": "副歌",
+      "at": 27000,
+      "end": 30800,
+      "text": "それでも手を伸ばす",
+      "translation": "我依然伸出了手",
+      "reading": "それでも てお のばす",
+      "breathBefore": [4],
+      "times": [27000,27250,27500,28000,28500,29000,29250,29500,30000],
+      "writing": ["そ","れ","で","も","手","を","伸","ば","す"]
+    },
+    {
+      "id": "dawn",
+      "at": 31000,
+      "end": 34300,
+      "text": "夜明けを連れて",
+      "translation": "带着黎明一起",
+      "reading": "よあけお つれて",
+      "times": [31000,31250,31500,32000,32500,33000,33500],
+      "writing": ["夜","明","け","を","連","れ","て"]
+    }
+  ],
+  "events": [
+    {
+      "line": "station",
+      "unit": "u1",
+      "effect": "wings",
+      "duration": 3700,
+      "power": 1,
+      "meaning": "降临，月白色羽翼从两侧展开。"
+    },
+    {
+      "line": "trace",
+      "unit": "u1",
+      "effect": "meteor",
+      "duration": 2600,
+      "meaning": "光越过海湾，向远处追去。"
+    },
+    {
+      "line": "glass",
+      "unit": "u8",
+      "effect": "shatter",
+      "duration": 1700,
+      "meaning": "裂纹在唱到ひび时蔓延。"
+    },
+    {
+      "line": "fall",
+      "unit": "u7",
+      "effect": "fallen",
+      "duration": 3400,
+      "power": 1,
+      "meaning": "同一个天使已经坠落。收拢暗翼，黑羽和余烬下沉。"
+    },
+    {
+      "line": "storm",
+      "unit": "u4",
+      "effect": "rain",
+      "duration": 2300,
+      "meaning": "黑色的雨越下越急。"
+    },
+    {
+      "line": "reach",
+      "unit": "u5",
+      "effect": "aurora",
+      "duration": 5100,
+      "tint": "#63ffe1",
+      "meaning": "伸手时，海面重新亮起。"
+    }
+  ]
+}
