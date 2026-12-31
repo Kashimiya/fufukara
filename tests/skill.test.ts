@@ -49,6 +49,16 @@ test('手翻舞台小样可以随 Skill 携带并离线构建', async (t) => {
   );
   assert.ok(pack.lines.every((l) => l.units.every((u) => u.at === undefined)));
   assert.deepEqual(Object.keys(pack.manifest.files).sort(), ['lyrics', 'stage']);
+  const draft = resolve('skills/fufukara/assets/scene-study.json');
+  const raw = invoke(folder, ['story', draft]);
+  assert.equal(raw.lines.length, 5);
+  assert.ok(!JSON.stringify(raw).includes('rooftop-mail'));
+  assert.deepEqual(invoke(folder, ['story', 'rooftop.ktvpkg']), raw);
+  const review = invoke(folder, ['story', 'rooftop.ktvpkg', '--detail']);
+  assert.deepEqual(review, invoke(folder, ['story', draft, '--detail']));
+  assert.equal(review.cues.length, 4);
+  assert.deepEqual(review.quietLines, [1]);
+  assert.equal(review.cues.at(-1).after.length, 0);
 });
 test('自包含 Skill，在含空格路径制包，输出已存在时不覆盖', async (t) => {
   const tmp = temp(t),

@@ -12,6 +12,7 @@ import {
 } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { findSongs } from './find.js';
+import { story } from './story.js';
 import { phrasing } from './phrasing.js';
 import { applyTiming } from './apply-timing.js';
 import { tmpdir, homedir } from 'node:os';
@@ -64,6 +65,7 @@ const help = `fufukara · Node 22+
   lookup ja|ko SYLLABLE                 inspect built-in alternatives
   init LYRICS.lrc DRAFT.json [--audio ORIGINAL] [--lang ja|ko]
   phrasing DRAFT.json [--bpm 120]        suggest reading breaks from measured ends
+  story DRAFT.json|SONG.ktvpkg [--detail]  read lyrics without title / review cues in context
   units DRAFT.json [--lex MY.jsonl]      list resolved syllables and candidates
   build DRAFT.json SONG.ktvpkg [--lex MY.jsonl] [--patch EDITS.fufupatch]
   verify SONG.ktvpkg [--detail]         validate every byte against the manifest
@@ -254,6 +256,13 @@ async function main() {
   if (command === 'profile')
     return { active: userFile ?? null, personal: privateLex.length, base: base.length };
   check(input, '请提供输入，使用 --help 查看用法');
+  if (command === 'story') {
+    const data =
+      extname(input).toLowerCase() === '.ktvpkg'
+        ? (await loadArchive(readPackages(input))).pack
+        : jsonFile(input);
+    return story(data, v.detail);
+  }
   if (command === 'find') {
     const report = await findSongs(jsonFile(input), v);
     if (v.report) {

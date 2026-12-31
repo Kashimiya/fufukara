@@ -139,6 +139,73 @@ test('成对发现无关文件名下的标签，保留坏文件提示，CLI 报�
   assert.equal(JSON.parse(call.stdout).tracks[0].status, 'compare-pair');
   assert.equal(cli().status, 1);
 });
+test('按厂牌编号和曲序找回无标题的录音，冲突或缺少身份时只列入复核', () => {
+  const req = requests({ ...clock, release: { code: 'FFK-2123', original: 1, instrumental: 3 } })[0];
+  const rip: Source = {
+    provider: 'file',
+    file: 'D:/Music/[FFK-2123] Single/Track03.flac',
+    duration: 36000,
+  };
+  const a = rank(req, rip)!;
+  assert.equal(a.role, 'instrumental');
+  assert.deepEqual(a.releaseMatch, { code: 'FFK-2123', track: 3 });
+  assert.equal(choose(req, [rip]).status, 'review');
+  assert.equal(choose(req, [rip]).local.instrumental, null);
+  assert.equal(rank(req, { ...rip, file: 'D:/Music/FFK-21230/Track03.mp3' }), null);
+  assert.equal(rank(req, { ...rip, file: 'D:/Music/FFK-2123/Track02.wav' }), null);
+  assert.equal(rank(req, { ...rip, file: 'D:/Music/FFK-2123/01.wav' })?.role, 'original');
+  const known = {
+    ...original,
+    track: '03/04',
+    catalogNumber: 'ffk2123',
+    file: '03.mp3',
+    title: '透明時計 Off Vocals',
+  };
+  assert.equal(choose(req, [known]).status, 'instrumental-only');
+  assert.equal(choose(req, [{ ...known, catalogNumber: 'FFK-2124' }]).status, 'review');
+  assert.equal(choose(req, [{ ...known, track: '01/04' }]).status, 'review');
+  assert.equal(choose(req, [{ ...known, title: '透明時計' }]).status, 'review');
+  assert.equal(choose(req, [{ ...known, track: '04/04' }]).status, 'review');
+  assert.equal(
+    choose(req, [{ ...known, file: 'D:/Music/FFK-2123/03.mp3', catalogNumber: 'x-other' }]).status,
+    'review',
+  );
+  assert.throws(() => requests({ ...req, release: { code: 'FFK-2123', original: 1, instrumental: 1 } }));
+  assert.throws(() => requests({ ...req, release: { code: 'https://example.invalid/123', original: 1 } }));
+});
+test('真实 FLAC 的大写唱片标签可检索，报告不携带无关标签', async (t) => {
+  const folder = mkdtempSync(join(tmpdir(), 'rip review '));
+  t.after(() => rmSync(folder, { recursive: true, force: true }));
+  const r = spawnSync(
+    ffmpeg(),
+    [
+      '-loglevel',
+      'error',
+      '-i',
+      resolve('mobile/public/demo/demo-bay/audio/instrumental.mp3'),
+      '-t',
+      '10',
+      '-map_metadata',
+      '-1',
+      '-metadata',
+      'CATALOGNUMBER=CAT-6600',
+      '-metadata',
+      'TRACKNUMBER=03/04',
+      '-metadata',
+      'COMMENT=omit-this-private-note',
+      join(folder, 'no-title.flac'),
+    ],
+    { windowsHide: true },
+  );
+  assert.equal(r.status, 0, r.stderr?.toString());
+  const report = await findSongs(
+    { ...clock, duration: 10000, release: { code: 'CAT-6600', original: 1, instrumental: 3 } },
+    { root: [folder] },
+  );
+  assert.equal(report.results[0].files[0]?.role, 'instrumental', JSON.stringify(report));
+  assert.deepEqual(report.results[0].files[0]?.releaseMatch, { code: 'CAT-6600', track: 3 });
+  assert.doesNotMatch(JSON.stringify(report), /omit-this-private-note/);
+});
 test('目录只作线索，不返回试听地址，网络失败不丢失本地候选', async (t) => {
   const mock = t.mock.method(globalThis, 'fetch', async () =>
     Response.json({

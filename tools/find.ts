@@ -15,6 +15,8 @@ export interface Request {
   edition?: string;
   duration?: number;
   region?: string;
+  /** Optional, verified single-disc label reference. Never a URL or path. */
+  release?: { code: string; original: number; instrumental?: number };
 }
 export type Source = {
   provider: 'file' | 'android' | 'catalog';
@@ -22,6 +24,8 @@ export type Source = {
   title?: string;
   artist?: string;
   album?: string;
+  track?: string;
+  catalogNumber?: string;
   duration?: number;
   reference?: string;
   artwork?: string;
@@ -33,6 +37,7 @@ export interface Candidate extends Source {
   role: Role;
   rank: number;
   review: string[];
+  releaseMatch?: { code: string; track: number };
 }
 const audio = /\.(?:mp3|m4a|mp4|ogg|oga|flac|opus|wav|webm|aac|wma|ape|alac|aiff)$/i;
 const lyrics = /\.(?:lrc|srt|ttml|vtt|txt)$/i;
@@ -73,6 +78,20 @@ export function requests(raw: unknown): Request[] {
       item.region === undefined || (typeof item.region === 'string' && /^[a-z]{2}$/i.test(item.region)),
       '地区需要两位字母',
     );
+    if (item.release !== undefined) {
+      const r = item.release;
+      check(
+        isObject(r) &&
+          typeof r.code === 'string' &&
+          /^[A-Za-z0-9][A-Za-z0-9._ -]{3,39}$/.test(r.code) &&
+          norm(r.code).length >= 5 &&
+          /[0-9]/.test(r.code) &&
+          /[a-z]/i.test(r.code) &&
+          int(r.original, 1, 999) &&
+          (r.instrumental === undefined || (int(r.instrumental, 1, 999) && r.original !== r.instrumental)),
+        '唱片编号和曲序无效，请使用单碟编号、原唱曲序及可选的伴奏曲序',
+      );
+    }
     const id = item.id ?? 'track-' + (i + 1);
     check(typeof id === 'string' && ID.test(id) && !ids.has(id), '歌曲标识重复或无效');
     ids.add(id);
@@ -89,6 +108,24 @@ function removeEdition(text: string, edition?: string) {
     .join('[\\s.\\-]*');
   return pattern ? text.replace(new RegExp(pattern, 'ig'), ' ') : text;
 }
+/** A verified catalogue number + track is useful for 01.flac or Track03.wav.
+ * Treat missing or conflicting identity as a lead, not a confirmed song. */
+function releaseEvidence(req: Request, m: Source, stem: string, parent: string) {
+  const r = req.release;
+  if (!r || m.provider === 'catalog' || !audio.test(m.file ?? '')) return;
+  const id = norm(r.code);
+  const match = new RegExp('(?:^|[^a-z0-9])' + [...id].join('[._ -]*') + '(?:$|[^a-z0-9])', 'i');
+  const tagged = norm(m.catalogNumber);
+  if (tagged !== id && ![parent, stem, clean(m.album)].some((v) => match.test(v))) return;
+  const number = Number(m.track?.match(/^\s*(\d{1,3})(?:\s*\/\s*\d+)?\s*$/)?.[1]);
+  const printed = Number(stem.match(/^(?:track|trk|音轨)?[\s-]*(\d{1,3})(?=[. -]|$)/i)?.[1]);
+  const track = number || printed;
+  if (!track) return;
+  const role = track === r.original ? 'original' : track === r.instrumental ? 'instrumental' : undefined;
+  const conflict = !!((number && printed && number !== printed) || (tagged && tagged !== id));
+  return { code: r.code, track, role, conflict };
+}
+
 export function rank(req: Request, m: Source): Candidate | null {
   const path = (m.file || '').replaceAll('\\', '/');
   const leaf = path.split('/').at(-1) || '';
@@ -128,17 +165,38 @@ export function rank(req: Request, m: Source): Candidate | null {
           artists.some((a) => norm(brief) === a + n || norm(brief) === n + a)),
     );
   };
-  if (!match(title) && !match(stem) && !(fromDirectory && match(parent))) return null;
+  const disc = releaseEvidence(req, m, stem, parent);
+  const named = match(title) || match(stem) || (fromDirectory && match(parent));
+  if (!named && !disc?.role) return null;
   const marker = clean([title, stem, fromDirectory || accompaniment.test(parent) ? parent : ''].join(' '));
   const role: Role = lyrics.test(leaf)
     ? 'lyrics'
     : cover.test(leaf)
       ? 'cover'
-      : accompaniment.test(marker)
+      : accompaniment.test(marker) || disc?.role === 'instrumental'
         ? 'instrumental'
         : 'original';
   const media = role === 'original' || role === 'instrumental';
   const review: string[] = [];
+  if (
+    media &&
+    req.release &&
+    meaningful(m.catalogNumber) &&
+    norm(m.catalogNumber) !== norm(req.release.code)
+  )
+    review.push('唱片编号标签与指定单碟不同');
+  if (disc) {
+    if (!named) review.push('仅按唱片编号和曲序找到，待核录音');
+    if (
+      disc.conflict ||
+      !disc.role ||
+      role !== disc.role ||
+      (disc.role === 'instrumental' && /(?:原唱|\boriginal\b)/iu.test(stem) && !accompaniment.test(marker))
+    )
+      review.push('唱片编号、曲序或音轨标记冲突');
+    if (disc.role === 'instrumental' && !accompaniment.test(marker))
+      review.push('按曲序推测为伴奏，需确认人声');
+  }
   const artistMatch = taggedArtist || mentions(stem) || mentions(parent);
   if (meaningful(singer) && !taggedArtist)
     review.push(mentions(singer) ? '另有未确认的歌手' : '歌手标签不匹配');
@@ -182,7 +240,7 @@ export function rank(req: Request, m: Source): Candidate | null {
         (trimmed) => trimmed === n || artists.some((a) => trimmed === a + n || trimmed === n + a),
       ),
     );
-  if (!strong) review.push('仅为近似曲名');
+  if (named && !strong) review.push('仅为近似曲名');
   const tagged = norm(removeEdition(title, req.edition).replace(accompaniment, ' '));
   if (
     meaningful(m.title) &&
@@ -199,7 +257,13 @@ export function rank(req: Request, m: Source): Candidate | null {
     (req.edition && norm(marker).includes(norm(req.edition)) ? 28 : 0) +
     (m.duration && req.duration && Math.abs(m.duration - req.duration) < 1500 ? 8 : 0) -
     review.length * 16;
-  return { ...m, role, rank, review };
+  return {
+    ...m,
+    role,
+    rank,
+    review,
+    ...(disc?.role ? { releaseMatch: { code: disc.code, track: disc.track } } : {}),
+  };
 }
 
 export function choose(req: Request, files: Source[], references: Source[] = []) {
@@ -296,8 +360,8 @@ export function scanFiles(roots: string[], songs: Request[], warnings: string[])
       }
       if (size > 0 && size <= maxFile) {
         try {
-          const { duration, title, artist, album, codec } = probe(path);
-          Object.assign(item, { title, artist, album, duration, audio: !!codec });
+          const { duration, title, artist, album, codec, track, catalogNumber } = probe(path);
+          Object.assign(item, { title, artist, album, duration, track, catalogNumber, audio: !!codec });
         } catch {
           item.audio = false;
         }

@@ -24,10 +24,16 @@ export function probe(path: string) {
     '-of',
     'json',
     '-show_entries',
-    'format=duration:format_tags=title,artist,album:stream=codec_type,codec_name,width,height,sample_rate,channels',
+    'format=duration:format_tags:stream=codec_type,codec_name,width,height,sample_rate,channels',
     resolve(path),
   ]);
   const { streams, format } = JSON.parse(r.toString('utf8'));
+  // Vorbis comments, ID3 frames and CD rips use different casing and separators.
+  // Only the few fields relevant to matching a recording leave this function.
+  const tags = new Map<string, string>();
+  for (const [key, value] of Object.entries(format?.tags ?? {})) {
+    if (typeof value === 'string') tags.set(key.toLowerCase().replace(/[ _-]/g, ''), value);
+  }
   const a = streams.find((s: any) => s.codec_type === 'audio');
   const v = streams.find((s: any) => s.codec_type === 'video');
   return {
@@ -37,9 +43,11 @@ export function probe(path: string) {
     channels: a?.channels as number | undefined,
     width: v?.width as number | undefined,
     height: v?.height as number | undefined,
-    title: format?.tags?.title,
-    artist: format?.tags?.artist,
-    album: format?.tags?.album,
+    title: tags.get('title'),
+    artist: tags.get('artist'),
+    album: tags.get('album'),
+    catalogNumber: tags.get('catalognumber') ?? tags.get('catalogno'),
+    track: tags.get('track') ?? tags.get('tracknumber'),
   };
 }
 const codecs: Record<string, string[]> = {
