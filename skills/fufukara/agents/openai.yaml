@@ -1,4 +1,4 @@
 interface:
   display_name: "fufukara"
-  short_description: "从个人曲库找原唱和伴奏，制作日韩歌包、编排动效并记住个人唱法"
-  default_prompt: "用 $fufukara 按我的歌单在个人曲库找原唱和伴奏，缺伴奏时用原唱分轨，做成可导入的歌曲包，按个人唱法和每句语境处理卡点。"
+  short_description: "从指定的本地目录读取音视频，批量提取 MP3、制作日韩歌包并编排动效"
+  default_prompt: "用 $fufukara 按我的歌单在指定的本地目录找原唱和伴奏，缺伴奏时用原唱分轨，做成可导入的歌曲包，按个人唱法和每句语境处理卡点。"

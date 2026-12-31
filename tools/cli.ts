@@ -11,6 +11,7 @@ import {
   readdirSync,
 } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { configureFolder, extractFolder } from './folder.js';
 import { receive } from './inbox.js';
 import { findSongs } from './find.js';
 import { story } from './story.js';
@@ -68,6 +69,8 @@ const help = `fufukara · Node 22+
   separate MIX OUTPUT_DIR                local HDemucs accompaniment and vocals
   align VOCALS DRAFT.json PROPOSAL.json  local MMS_FA timing proposal
   apply DRAFT.json TIMED.json --alignment PROPOSAL.json [--reviewed lineID,...]
+  folder [DIR] [--reset]                 show, remember or clear the private local source folder
+  extract-dir [DIR]                      batch MP3 export from local videos, leaving sources intact
   find SONGS.json [--root MUSIC] [--root MORE] [--phone SERIAL] [--catalog] [--report NEW.json]
   inbox DRIVE_LINK                       identify a personal Drive item for the connected Skill
   inbox FILE [FILE ...] [--name ORIGINAL_NAME] [--bytes SIZE]  store local media without duplicates
@@ -86,7 +89,7 @@ const help = `fufukara · Node 22+
   feedback EDITS.fufupatch              read local corrections and marks
   learn EDITS.fufupatch [NEW.jsonl] [--lex CURRENT.jsonl]
 Omit NEW.jsonl to version the personal lexicon. --base-only ignores personal defaults.
-Outputs are new files. Only --catalog requests public release metadata, never audio.`;
+Media outputs are new files. Only --catalog requests public release metadata, never audio.`;
 const textFile = (p: string) => readFileSync(p, 'utf8').replace(/^\uFEFF/, '');
 function jsonFile(path: string) {
   return JSON.parse(textFile(path));
@@ -226,6 +229,7 @@ async function main() {
     allowPositionals: true,
     options: {
       root: { type: 'string', multiple: true },
+      reset: { type: 'boolean' },
       track: { type: 'string' },
       name: { type: 'string' },
       bytes: { type: 'string' },
@@ -250,6 +254,17 @@ async function main() {
   if (v.help || !command || command === 'help') {
     console.log(help);
     return;
+  }
+  check(!v.reset || command === 'folder', '--reset 只适用于 folder');
+  if (command === 'folder' || command === 'extract-dir') {
+    check(
+      positionals.length <= 2 && !v.root && !v.track,
+      '请提供单个本地目录。多音轨视频用 extract 单独处理',
+    );
+    if (command === 'folder') return configureFolder(input, v.reset);
+    const result = extractFolder(input, safeWrite);
+    if (result.failed) process.exitCode = 1;
+    return result;
   }
   if (['doctor', 'separate', 'align'].includes(command)) {
     const python = process.env.FUFUKARA_PYTHON ?? (process.platform === 'win32' ? 'python' : 'python3');

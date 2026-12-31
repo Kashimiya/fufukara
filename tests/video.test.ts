@@ -1,6 +1,17 @@
 import { strict as assert } from 'node:assert';
 import { test } from 'node:test';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+  copyFileSync,
+  mkdirSync,
+  realpathSync,
+  renameSync,
+  readdirSync,
+} from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
@@ -49,12 +60,18 @@ function recording(t: test.TestContext, name: string, mode: 'pair' | 'single' | 
   function command(args: string[], ok = true) {
     const result = spawnSync(process.execPath, [cli, ...args], {
       cwd: dir,
+      env: {
+        ...process.env,
+        FUFUKARA_HOME: join(dir, '.state'),
+        FUFUKARA_MUSIC_DIRS: join(dir, '.other'),
+        FUFUKARA_INBOX: join(dir, '.inbox'),
+      },
       windowsHide: true,
       encoding: 'utf8',
       timeout: 30000,
     });
     assert.equal(result.status, ok ? 0 : 1, result.stderr);
-    return ok ? JSON.parse(result.stdout) : result.stderr;
+    return ok ? JSON.parse(result.stdout) : result.stderr || result.stdout;
   }
   const draft = JSON.parse(readFileSync('skills/fufukara/assets/mini.json', 'utf8'));
   draft.files = { original: { path: name } };
@@ -63,6 +80,67 @@ function recording(t: test.TestContext, name: string, mode: 'pair' | 'single' | 
   return { dir, draft, save, command };
 }
 const search = { title: '小さな信号', artists: ['キツネ'], duration: 5000 };
+
+test('指定本地目录可跨次记忆，临时目录不改变默认值，目录丢失时不扩大搜索', (t) => {
+  const { dir, command } = recording(t, '原唱.mp4', 'single');
+  const music = join(dir, '素材 库');
+  const other = join(dir, '.other');
+  mkdirSync(music);
+  mkdirSync(other);
+  renameSync(join(dir, '原唱.mp4'), join(music, '原唱.mp4'));
+  writeFileSync(join(other, '小さな信号.mp3'), 'not a track');
+  writeFileSync(join(dir, 'songs.json'), JSON.stringify(search));
+  assert.equal(command(['folder']).directory, null);
+  assert.match(command(['extract-dir'], false), /指定本地目录/);
+  assert.equal(command(['folder', '素材 库']).directory, realpathSync(music));
+  assert.equal(command(['folder']).directory, realpathSync(music));
+  assert.equal(
+    command(['find', 'songs.json']).results[0].local.original,
+    realpathSync(join(music, '原唱.mp4')),
+  );
+  assert.equal(command(['find', 'songs.json', '--root', other]).results[0].status, 'review');
+  assert.equal(command(['extract-dir', other]).created, 0);
+  assert.equal(command(['folder']).directory, realpathSync(music));
+  assert.match(command(['folder', 'https://example.invalid/video'], false), /本机/);
+  assert.match(command(['folder', 'no-such-folder'], false), /目录不存在/);
+  assert.equal(command(['folder']).directory, realpathSync(music));
+  renameSync(music, join(dir, 'renamed'));
+  assert.match(command(['find', 'songs.json'], false), /目录不存在/);
+  assert.equal(command(['folder', '--reset']).directory, null);
+  assert.equal(command(['find', 'songs.json']).results[0].status, 'review');
+});
+
+test('本地目录递归提取，重复运行不多写，保留用户修改和多轨选择', (t) => {
+  const { dir, command } = recording(t, '演唱.mp4', 'single');
+  const pair = recording(t, '合录.mkv', 'pair');
+  const silent = recording(t, '空白.mp4', 'silent');
+  const sub = join(dir, '嵌套 日语');
+  mkdirSync(sub);
+  copyFileSync(join(pair.dir, '合录.mkv'), join(sub, '合录.mkv'));
+  copyFileSync(join(silent.dir, '空白.mp4'), join(sub, '空白.mp4'));
+  renameSync(join(dir, '演唱.mp4'), join(sub, '演唱.mp4'));
+  const source = readFileSync(join(sub, '演唱.mp4'));
+  command(['folder', dir]);
+  const first = command(['extract-dir']);
+  assert.deepEqual([first.created, first.existing, first.failed, first.review], [1, 0, 0, 2]);
+  assert.equal(first.results.filter((r: any) => r.tracks?.length === 2).length, 1);
+  const converted = join(dir, 'fufukara-MP3', '嵌套 日语', '演唱.mp3');
+  assert.equal(probe(converted).codec, 'mp3');
+  const repeat = command(['extract-dir']);
+  assert.deepEqual([repeat.created, repeat.existing], [0, 1]);
+  writeFileSync(join(dir, 'songs.json'), JSON.stringify(search));
+  assert.equal(command(['find', 'songs.json']).checked.files, 3);
+  writeFileSync(converted, 'my version');
+  const revised = command(['extract-dir']);
+  assert.equal(revised.created, 1);
+  assert.equal(readdirSync(join(dir, 'fufukara-MP3', '嵌套 日语')).length, 2);
+  assert.equal(readFileSync(converted, 'utf8'), 'my version');
+  assert.equal(command(['extract-dir']).existing, 1);
+  writeFileSync(join(dir, '损坏.mp4'), 'not video');
+  const bad = JSON.parse(command(['extract-dir'], false) || '{}');
+  assert.deepEqual([bad.failed, bad.existing, bad.review], [1, 1, 2]);
+  assert.deepEqual(readFileSync(join(sub, '演唱.mp4')), source);
+});
 
 test('本地单轨视频可以直接制包或另存为 MP3，标签与画面留在原件', async (t) => {
   const name = '自用 演唱.mp4';

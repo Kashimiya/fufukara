@@ -5,6 +5,7 @@ import { homedir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { check, cleanString, displayError, ID, int, isObject } from '../shared/model.js';
+import { sourceFolder, extractionDirectory } from './folder.js';
 import { inboxRoot } from './inbox.js';
 import { probe, videoContainer } from './media.js';
 
@@ -345,6 +346,7 @@ export function scanFiles(roots: string[], songs: Request[], warnings: string[])
       if (f.isSymbolicLink() || f.name.startsWith('.') || f.name === 'node_modules') continue;
       const path = join(folder, f.name);
       if (f.isDirectory()) {
+        if (f.name.toLowerCase() === extractionDirectory.toLowerCase()) continue;
         walk(path);
         continue;
       }
@@ -486,11 +488,18 @@ export async function findSongs(
 ) {
   const songs = requests(input);
   const configured = (process.env.FUFUKARA_MUSIC_DIRS ?? '').split(delimiter).filter(Boolean);
+  const saved = opts.root?.length ? null : sourceFolder();
   const roots = (
-    opts.root?.length ? opts.root : configured.length ? configured : [join(homedir(), 'Music')]
+    opts.root?.length
+      ? opts.root
+      : saved
+        ? [saved]
+        : configured.length
+          ? configured
+          : [join(homedir(), 'Music')]
   ).map((r) => resolve(r));
   const inbox = inboxRoot();
-  if (!opts.root?.length && existsSync(inbox) && !roots.includes(inbox)) roots.push(inbox);
+  if (!saved && !opts.root?.length && existsSync(inbox) && !roots.includes(inbox)) roots.push(inbox);
   const warnings: string[] = [];
   const local = scanFiles(roots, songs, warnings);
   let mobile = { files: [] as Source[], checked: 0 };

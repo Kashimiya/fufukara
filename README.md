@@ -42,7 +42,9 @@
 
 > 用 $fufukara 处理我指定文件夹里的两首歌。优先使用现有伴奏，按我以前的读法处理谐音，结合整段歌词做几个卡点。生成可以直接导入的包，只告诉我需要处理的例外。
 
-只给歌单也可以。Skill 会在有权限的本机、Android 共享曲库和已连接的个人文件库里找原唱与伴奏。见 [音源查找与版本判断](skills/fufukara/references/finding.md)。可选的发行目录只查询元数据，不下载音频。找不到同版伴奏时，能从已有原唱本地分轨。已有可信时间轴时沿用，只有文本时可尝试本地强制对齐，结果不可靠就保留逐行或手动提词。用户自备的音乐与文字请按适用授权使用。
+只给歌单也可以。Skill 会优先在指定的本地目录里找原唱与伴奏。明确指定其他来源时也能查询 Android 共享曲库和已连接的个人文件库。见 [音源查找与版本判断](skills/fufukara/references/finding.md)。可选的发行目录只查询元数据，不下载音频。找不到同版伴奏时，能从已有原唱本地分轨。已有可信时间轴时沿用，只有文本时可尝试本地强制对齐，结果不可靠就保留逐行或手动提词。用户自备的音乐与文字请按适用授权使用。
+
+**常用素材目录只需指定一次。** 告诉 Skill “以后用这个文件夹”，然后把已有的录音或视频放进去。说“放好了，转成 MP3”时，Skill 递归处理本地视频，保留原件，生成的音频单独放在 `fufukara-MP3` 子目录。多轨文件会提示核对。设置保存在本机，按需运行，默认不访问网盘。
 
 已有个人 Google Drive 曲库时，可直接把一个文件或专辑文件夹链接交给装有 Skill 且能读取原件的会话。[接收个人曲库文件](skills/fufukara/references/inbox.md) 说明了连接器和本地工具各自的职责。命令行只识别链接和接收已取得的本地原件。相同内容只留一份，同名不同录音分别保存。
 
@@ -68,6 +70,8 @@ npm run verify
 | `npm run dev` | 在回环地址预览移动端 |
 | `npm run skill:install` | 安装到 `$CODEX_HOME/skills/fufukara`，缺省为 `~/.codex/skills/fufukara` |
 | `npm run skill:zip` | 生成可在其他设备解压的自包含 Skill，不含本机设置和模型权重 |
+| `npm run pack -- folder "Music"` | 记住本地素材目录。省略路径可查询，`--reset` 可清除设置 |
+| `npm run pack -- extract-dir` | 从常用目录的本地视频批量提取 MP3，可临时在命令后加目录路径 |
 | `npm run pack -- find songs.json --root Music --report matches.json` | 按清单核对录音、伴奏和不同版次 |
 | `npm run pack -- --help` | 查看制包、反馈和升级命令 |
 | `npm run test:ui` | 用 Chrome 检查构建版，含真实媒体播放、五种尺寸与修订保护 |
