@@ -26,7 +26,7 @@ export const ffmpeg = () => process.env.FFMPEG || 'ffmpeg';
 export const ffprobe = () => process.env.FFPROBE || 'ffprobe';
 /** Accept local video containers only. A web address or a playlist is not a media asset. */
 export const videoContainer = /\.(?:mp4|mkv|webm|m4v|mov|avi)$/i;
-function assertLocal(path: string) {
+export function assertLocal(path: string) {
   check(
     typeof path === 'string' && path.trim() && !/^(?:[\\/]{2}|[a-z][a-z0-9+.-]+:)/i.test(path.trim()),
     '请提供本机文件，不支持网址或共享路径',
@@ -54,11 +54,14 @@ interface StreamInfo {
   tags?: { title?: string; language?: string; handler_name?: string };
 }
 
-export function probe(path: string) {
+export function probe(path: string, strictInput = false) {
   const r = run(ffprobe(), [
     '-v',
     'error',
     ...mediaInput(path),
+    ...(strictInput && !videoContainer.test(path)
+      ? ['-format_whitelist', 'mp3,flac,wav,mov,mp4,m4a,3gp,3g2,mj2,ogg,aac,aiff,ape,asf']
+      : []),
     '-of',
     'json',
     '-show_entries',

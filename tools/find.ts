@@ -5,6 +5,7 @@ import { homedir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { check, cleanString, displayError, ID, int, isObject } from '../shared/model.js';
+import { inboxRoot } from './inbox.js';
 import { probe, videoContainer } from './media.js';
 
 export interface Request {
@@ -488,6 +489,8 @@ export async function findSongs(
   const roots = (
     opts.root?.length ? opts.root : configured.length ? configured : [join(homedir(), 'Music')]
   ).map((r) => resolve(r));
+  const inbox = inboxRoot();
+  if (!opts.root?.length && existsSync(inbox) && !roots.includes(inbox)) roots.push(inbox);
   const warnings: string[] = [];
   const local = scanFiles(roots, songs, warnings);
   let mobile = { files: [] as Source[], checked: 0 };

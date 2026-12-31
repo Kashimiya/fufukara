@@ -18,6 +18,7 @@ for (const item of readdirSync(root, { recursive: true, withFileTypes: true })) 
 for (const required of [
   'SKILL.md',
   'references/finding.md',
+  'references/inbox.md',
   'assets/scene-study.json',
   'scripts/studio.py',
   'scripts/setup_models.py',

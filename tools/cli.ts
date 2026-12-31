@@ -11,6 +11,7 @@ import {
   readdirSync,
 } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { receive } from './inbox.js';
 import { findSongs } from './find.js';
 import { story } from './story.js';
 import { phrasing } from './phrasing.js';
@@ -40,7 +41,7 @@ import { scaffold, v1Draft } from './source.js';
 const bundled = import.meta.url.endsWith('/cli.mjs');
 const localConfig = fileURLToPath(new URL('./machine.json', import.meta.url));
 const machine = bundled && existsSync(localConfig) ? JSON.parse(readFileSync(localConfig, 'utf8')) : {};
-for (const k of ['FFMPEG', 'FFPROBE', 'FUFUKARA_PYTHON', 'FUFUKARA_MUSIC_DIRS', 'ADB'])
+for (const k of ['FFMPEG', 'FFPROBE', 'FUFUKARA_PYTHON', 'FUFUKARA_MUSIC_DIRS', 'FUFUKARA_INBOX', 'ADB'])
   if (!process.env[k] && machine[k]) process.env[k] = machine[k];
 const baseUrl = new URL(
   import.meta.url.endsWith('/cli.mjs') ? './base.jsonl' : '../lexicon/base.jsonl',
@@ -68,6 +69,8 @@ const help = `fufukara · Node 22+
   align VOCALS DRAFT.json PROPOSAL.json  local MMS_FA timing proposal
   apply DRAFT.json TIMED.json --alignment PROPOSAL.json [--reviewed lineID,...]
   find SONGS.json [--root MUSIC] [--root MORE] [--phone SERIAL] [--catalog] [--report NEW.json]
+  inbox DRIVE_LINK                       identify a personal Drive item for the connected Skill
+  inbox FILE [FILE ...] [--name ORIGINAL_NAME] [--bytes SIZE]  store local media without duplicates
   probe FILE [FILE ...]                 inspect local media and audio tracks
   extract VIDEO NEW.mp3 [--track N]     extract a local audio track (first = 1)
   compare ORIGINAL INSTRUMENTAL         check alignment in three windows
@@ -224,6 +227,8 @@ async function main() {
     options: {
       root: { type: 'string', multiple: true },
       track: { type: 'string' },
+      name: { type: 'string' },
+      bytes: { type: 'string' },
       phone: { type: 'string' },
       catalog: { type: 'boolean' },
       report: { type: 'string' },
@@ -271,6 +276,11 @@ async function main() {
   if (command === 'profile')
     return { active: userFile ?? null, personal: privateLex.length, base: base.length };
   check(input, '请提供输入，使用 --help 查看用法');
+  if (command === 'inbox') {
+    const result = await receive(positionals.slice(1), v);
+    if ('failed' in result && result.failed) process.exitCode = 1;
+    return result;
+  }
   if (command === 'story') {
     const data =
       extname(input).toLowerCase() === '.ktvpkg'
