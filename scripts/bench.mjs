@@ -2,7 +2,11 @@
 import { buildSync } from 'esbuild';
 import { chromium } from 'playwright';
 const js = buildSync({
-  entryPoints: ['mobile/effects.ts'],
+  stdin: {
+    contents: "export { Painter } from './mobile/effects.ts'; export { SCENES } from './shared/model.ts';",
+    resolveDir: process.cwd(),
+    loader: 'ts',
+  },
   bundle: true,
   format: 'iife',
   globalName: 'SceneTest',
@@ -19,20 +23,7 @@ try {
     const paint = new SceneTest.Painter(canvas);
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     const scores = {};
-    for (const name of [
-      'wings',
-      'fallen',
-      'meteor',
-      'spark',
-      'aurora',
-      'snow',
-      'rain',
-      'bloom',
-      'shatter',
-      'signal',
-      'tide',
-      'eclipse',
-    ]) {
+    for (const name of SceneTest.SCENES) {
       const data = [{ line: '1', at: 0, duration: 2400, power: 1, effect: name }];
       const timings = [];
       for (let frame = 1; frame <= 62; frame++) {

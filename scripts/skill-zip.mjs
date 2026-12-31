@@ -9,7 +9,7 @@ for (const item of readdirSync(root, { recursive: true, withFileTypes: true })) 
   const p = join(item.parentPath, item.name);
   const name = relative(root, p).replaceAll('\\', '/');
   const ok =
-    /^(SKILL\.md|agents\/openai\.yaml|references\/[a-z-]+\.md|assets\/mini\.json|scripts\/(studio|setup_models)\.py|runtime\/(cli\.mjs|LICENSE|THIRD_PARTY\.md|base\.jsonl))$/.test(
+    /^(SKILL\.md|agents\/openai\.yaml|references\/[a-z-]+\.md|assets\/(mini|scene-study)\.json|scripts\/(studio|setup_models)\.py|runtime\/(cli\.mjs|LICENSE|THIRD_PARTY\.md|base\.jsonl))$/.test(
       name,
     );
   if (!ok) continue;
@@ -17,6 +17,8 @@ for (const item of readdirSync(root, { recursive: true, withFileTypes: true })) 
 }
 for (const required of [
   'SKILL.md',
+  'references/finding.md',
+  'assets/scene-study.json',
   'scripts/studio.py',
   'scripts/setup_models.py',
   'runtime/cli.mjs',

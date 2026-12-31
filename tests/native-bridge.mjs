@@ -82,7 +82,24 @@ try {
   await btn('唱 端侧导入').waitFor();
   assert.equal(await page.locator('.track').count(), 3);
   await tap('唱 端侧导入');
+  await page.setViewportSize({ width: 792, height: 360 });
+  await page.evaluate(() => window.fufuReply('cutout', true, [40 * devicePixelRatio, 0, 0, 0].join(',')));
+  assert.equal((await page.locator('.stage').boundingBox()).width, 792);
+  const box = await page.locator('.safe-stage').boundingBox();
+  assert.equal(box.x, 40);
+  assert.equal(box.width, 752);
+  await tap('微调当前句');
+  const field = page.locator('input[aria-label="自定义谐音"]');
+  await field.focus();
+  await page.setViewportSize({ width: 792, height: 166 });
+  await page.waitForTimeout(300);
+  for (const item of [field, btn('保存这句')]) {
+    const bounds = await item.boundingBox();
+    assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= 166, JSON.stringify(bounds));
+  }
   await page.setViewportSize({ width: 752, height: 360 });
+  await page.evaluate(() => window.fufuReply('cutout', true, '0,0,0,0'));
+  await tap('取消');
   await tap('这句起唱');
   await tap('暂停');
   assert.ok((await calls()).some((c) => c.name === 'stage' && c.active && c.awake));

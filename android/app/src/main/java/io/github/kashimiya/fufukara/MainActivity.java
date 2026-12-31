@@ -26,6 +26,7 @@ public final class MainActivity extends Activity {
   Archive archive;
   Transport transport;
   boolean mounted, onStage;
+  private String lastCutout;
   String picker, exportText;
   Intent incoming;
   FrameLayout root;
@@ -47,13 +48,28 @@ public final class MainActivity extends Activity {
     web = new WebView(this);
     web.setBackgroundColor(Color.rgb(9, 11, 24));
     if (Build.VERSION.SDK_INT >= 30) {
-      getWindow().setDecorFitsSystemWindows(false);
+      Window window = getWindow();
+      WindowManager.LayoutParams attributes = window.getAttributes();
+      attributes.layoutInDisplayCutoutMode =
+          WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
+      window.setAttributes(attributes);
+      window.setDecorFitsSystemWindows(false);
       root.setOnApplyWindowInsetsListener(
           (v, ins) -> {
-            int types = WindowInsets.Type.displayCutout() | WindowInsets.Type.ime();
-            if (!onStage) types |= WindowInsets.Type.systemBars();
+            // Extend the scene beneath the camera while keeping controls within the safe area.
+            int types = WindowInsets.Type.ime();
+            if (!onStage) types |= WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout();
             android.graphics.Insets pad = ins.getInsets(types);
             v.setPadding(pad.left, pad.top, pad.right, pad.bottom);
+            android.graphics.Insets camera =
+                onStage
+                    ? ins.getInsets(WindowInsets.Type.displayCutout())
+                    : android.graphics.Insets.NONE;
+            String cuts = camera.left + "," + camera.top + "," + camera.right + "," + camera.bottom;
+            if (mounted && !cuts.equals(lastCutout)) {
+              lastCutout = cuts;
+              send("cutout", true, cuts);
+            }
             return WindowInsets.CONSUMED;
           });
     }
@@ -228,6 +244,8 @@ public final class MainActivity extends Activity {
               switch (action) {
                 case "ready":
                   mounted = true;
+                  lastCutout = null;
+                  root.requestApplyInsets();
                   intents();
                   break;
                 case "stage":

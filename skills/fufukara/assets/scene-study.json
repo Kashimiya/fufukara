@@ -1,0 +1,95 @@
+{
+  "song": {
+    "id": "rooftop-mail",
+    "revision": 1,
+    "title": "屋上郵便局",
+    "artists": [
+      "夜行線"
+    ],
+    "lang": "ja",
+    "timing": "manual",
+    "duration": 20000,
+    "theme": "press",
+    "edition": "手翻演出小样",
+    "aliases": [
+      "屋顶邮局",
+      "Rooftop Mail"
+    ]
+  },
+  "lines": [
+    {
+      "id": "sender",
+      "at": 0,
+      "end": 4000,
+      "text": "屋上が郵便局",
+      "reading": "おくじょうが ゆうびんきょく",
+      "translation": "屋顶成了邮局",
+      "section": "投递"
+    },
+    {
+      "id": "letter",
+      "at": 4000,
+      "end": 8000,
+      "text": "風に手紙を預けた",
+      "reading": "かぜに てがみお あずけた",
+      "translation": "把信托付给风"
+    },
+    {
+      "id": "reply",
+      "at": 8000,
+      "end": 12000,
+      "text": "返事は小さなハート",
+      "reading": "へんじわ ちいさな ハート",
+      "translation": "回信里只有一颗小小的心"
+    },
+    {
+      "id": "dance",
+      "at": 12000,
+      "end": 16000,
+      "text": "給水塔がミラーボール",
+      "reading": "きゅうすいとうが ミラーボール",
+      "translation": "水塔变成了舞池镜球",
+      "section": "舞会"
+    },
+    {
+      "id": "sentence",
+      "at": 16000,
+      "end": 20000,
+      "text": "ハート泥棒、有罪！",
+      "reading": "ハート どろぼう ゆうざい",
+      "translation": "偷心贼，判你有罪！"
+    }
+  ],
+  "events": [
+    {
+      "line": "letter",
+      "effect": "breeze",
+      "duration": 3300,
+      "power": 0.9,
+      "meaning": "从屋顶寄出一封折成飞机的信。"
+    },
+    {
+      "line": "reply",
+      "effect": "hearts",
+      "duration": 2700,
+      "power": 0.94,
+      "tint": "#ff8bc9",
+      "meaning": "心形回信突然弹出来。"
+    },
+    {
+      "line": "dance",
+      "effect": "disco",
+      "duration": 3800,
+      "power": 1,
+      "tint": "#99bfff",
+      "meaning": "屋顶舞会开场，普通的水塔变成镜球。"
+    },
+    {
+      "line": "sentence",
+      "effect": "verdict",
+      "duration": 2200,
+      "power": 1,
+      "meaning": "末句揭晓罪名，用红章收尾。"
+    }
+  ]
+}

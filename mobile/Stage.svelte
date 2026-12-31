@@ -29,6 +29,17 @@
   const sectionIds = $derived(lines.flatMap((l, i) => (l.section || i === 0 ? [{ i, at: l.at }] : [])));
   const fraction = $derived(a.manual ? (index + 1) / lines.length : a.time / a.duration);
   const selection = $derived(s.display);
+  // Keep the singer's word and breath groups together on narrow stages.
+  // Rebuild only on a line or display change, never on the sweep animation.
+  const phrases = $derived.by(() => {
+    const groups: { i: number; u: Line['units'][number] }[][] = [];
+    const showWords = selection.main !== 'original';
+    for (const [i, u] of line.units.entries()) {
+      if (!i || (showWords && (u.gap === 'space' || u.gap === 'breath'))) groups.push([]);
+      groups[groups.length - 1].push({ i, u });
+    }
+    return groups;
+  });
   const secondary = $derived(
     [
       ...(selection.source && selection.main !== 'original' ? [line.text] : []),
@@ -220,224 +231,230 @@
   <Backdrop theme={role} time={a.visualTime} events={effects} power={s.prefs.power} running={a.running} />
   <div class="fx-veil"></div>
   <button class="tap-bg" aria-label="显示或隐藏工具栏" onclick={controlTap}></button>
-  <header class="stage-head" inert={!controls}>
-    <button class="icon" aria-label="退出演唱" onclick={() => s.exit()}>
-      <Icon name="back" size={23} />
-    </button>
-    <button class="now" onclick={() => s.push('lyrics')} aria-label="跳到歌词">
-      <strong>{song.title}</strong>
-      <small>{song.artists.join(' · ')}</small>
-    </button>
-    <span class="stage-space"></span>
-    <button class="icon" aria-label="歌词显示" onclick={() => s.push('display')}>
-      <Icon name="layers" />
-    </button>
-    <button class="icon" aria-label="切换舞台" onclick={() => s.push('themes')}>
-      <Icon name="stage" />
-    </button>
-    <button class="icon" aria-label="本轮歌单" onclick={() => s.push('queue')}>
-      <Icon name="queue" />
-    </button>
-  </header>
-  {#if !s.finale}
-    <div class="faceplate">
-      <div class="verse-wrap" bind:this={mainArea} {@attach fit}>
-        <div class="verse">
-          <div class="cue-label">
-            <button class="part" onclick={() => s.push('lyrics')} aria-label="选择段落">
-              <b></b>{part}<span>{index + 1} / {lines.length}</span><Icon name="down" size={13} />
-            </button>
-            {#if eta}<span class="count-in">{eta > 4 ? stamp(line.at - a.time) : eta + ' · 入唱'}</span>
-            {:else if repeated}<span class="count-in">单句循环</span>
-            {:else if a.busy}<span class="count-in">加载中</span>{/if}
-          </div>
-          <button
-            class="active-line"
-            onpointerdown={press}
-            onpointermove={move}
-            onpointerup={release}
-            onpointercancel={cancel}
-            oncontextmenu={(e) => e.preventDefault()}
-            onclick={sing}
-            aria-label={(a.manual ? '下一句' : a.audio ? '播放或暂停' : '这句起唱') + ' · ' + wording(line)}
-          >
-            {#if selection.main === 'original' && !line.writing}
-              <span class={['main-text', { spoken: a.manual || a.time >= line.at }]}>{line.text}</span>
-            {:else}
-              <span class="main-text">
-                {#each line.units as u, i}<span
-                    class={{
-                      space:
-                        selection.main !== 'original' &&
-                        i > 0 &&
-                        (u.gap === 'space' || selection.main === 'roman'),
-                      breath: selection.main !== 'original' && i > 0 && u.gap === 'breath',
-                      spoken:
-                        a.manual ||
-                        (!progress
-                          ? a.time >= line.at
-                          : i < progress.idx || (i === progress.idx && progress.amount === 1)),
-                      'active-unit':
-                        progress && i === progress.idx && progress.amount > 0 && progress.amount < 1,
-                    }}
-                    style:--fill={progress && i === progress.idx ? progress.amount * 100 + '%' : null}
-                  >
-                    {selection.main === 'roman'
-                      ? u.read
-                      : selection.main === 'original'
-                        ? line.writing?.[i]
-                        : u.cue}
-                  </span>{/each}
-              </span>
-            {/if}
-          </button>
-          <div class="sub-stack">
-            {#each secondary as sub}
-              <p class={{ roman: sub === roman(line) }}>{sub}</p>
-            {/each}
-          </div>
-          {#if next}
+  <div class="safe-stage">
+    <header class="stage-head" inert={!controls}>
+      <button class="icon" aria-label="退出演唱" onclick={() => s.exit()}>
+        <Icon name="back" size={23} />
+      </button>
+      <button class="now" onclick={() => s.push('lyrics')} aria-label="跳到歌词">
+        <strong>{song.title}</strong>
+        <small>{song.artists.join(' · ')}</small>
+      </button>
+      <span class="stage-space"></span>
+      <button class="icon" aria-label="歌词显示" onclick={() => s.push('display')}>
+        <Icon name="layers" />
+      </button>
+      <button class="icon" aria-label="切换舞台" onclick={() => s.push('themes')}>
+        <Icon name="stage" />
+      </button>
+      <button class="icon" aria-label="本轮歌单" onclick={() => s.push('queue')}>
+        <Icon name="queue" />
+      </button>
+    </header>
+    {#if !s.finale}
+      <div class="faceplate">
+        <div class="verse-wrap" bind:this={mainArea} {@attach fit}>
+          <div class="verse">
+            <div class="cue-label">
+              <button class="part" onclick={() => s.push('lyrics')} aria-label="选择段落">
+                <b></b>{part}<span>{index + 1} / {lines.length}</span><Icon name="down" size={13} />
+              </button>
+              {#if eta}<span class="count-in">{eta > 4 ? stamp(line.at - a.time) : eta + ' · 入唱'}</span>
+              {:else if repeated}<span class="count-in">单句循环</span>
+              {:else if a.busy}<span class="count-in">加载中</span>{/if}
+            </div>
             <button
-              class="next-line"
-              onclick={() => a.jump(index + 1, !a.manual)}
-              aria-label={'下一句 ' + wording(next)}
+              class="active-line"
+              onpointerdown={press}
+              onpointermove={move}
+              onpointerup={release}
+              onpointercancel={cancel}
+              oncontextmenu={(e) => e.preventDefault()}
+              onclick={sing}
+              aria-label={(a.manual ? '下一句' : a.audio ? '播放或暂停' : '这句起唱') +
+                ' · ' +
+                wording(line)}
             >
-              <b>NEXT</b><span>{wording(next)}</span>
+              {#if selection.main === 'original' && !line.writing}
+                <span class={['main-text', { spoken: a.manual || a.time >= line.at }]}>{line.text}</span>
+              {:else}
+                <span class="main-text">
+                  {#each phrases as phrase}<span class="phrase">
+                      {#each phrase as { u, i }}<span
+                          class={{
+                            space:
+                              selection.main !== 'original' &&
+                              i > 0 &&
+                              (u.gap === 'space' || selection.main === 'roman'),
+                            breath: selection.main !== 'original' && i > 0 && u.gap === 'breath',
+                            spoken:
+                              a.manual ||
+                              (!progress
+                                ? a.time >= line.at
+                                : i < progress.idx || (i === progress.idx && progress.amount === 1)),
+                            'active-unit':
+                              progress && i === progress.idx && progress.amount > 0 && progress.amount < 1,
+                          }}
+                          style:--fill={progress && i === progress.idx ? progress.amount * 100 + '%' : null}
+                        >
+                          {selection.main === 'roman'
+                            ? u.read
+                            : selection.main === 'original'
+                              ? line.writing?.[i]
+                              : u.cue}
+                        </span>{/each}
+                    </span>{/each}
+                </span>
+              {/if}
             </button>
-          {:else}
-            <button class="next-line" onclick={() => (a.manual ? a.jump(index + 1) : a.jump(0))}>
-              <b>{a.manual ? 'END' : 'REPLAY'}</b><span>{a.manual ? '唱完了' : '回到第一句'}</span>
-            </button>
-          {/if}
+            <div class="sub-stack">
+              {#each secondary as sub}
+                <p class={{ roman: sub === roman(line) }}>{sub}</p>
+              {/each}
+            </div>
+            {#if next}
+              <button
+                class="next-line"
+                onclick={() => a.jump(index + 1, !a.manual)}
+                aria-label={'下一句 ' + wording(next)}
+              >
+                <b>NEXT</b><span>{wording(next)}</span>
+              </button>
+            {:else}
+              <button class="next-line" onclick={() => (a.manual ? a.jump(index + 1) : a.jump(0))}>
+                <b>{a.manual ? 'END' : 'REPLAY'}</b><span>{a.manual ? '唱完了' : '回到第一句'}</span>
+              </button>
+            {/if}
+          </div>
         </div>
-      </div>
-      <button
-        class={['flag', { marked }]}
-        aria-label={marked ? '取消标记' : '标记这句'}
-        aria-pressed={marked}
-        onpointerdown={() => {
-          skipFlag = false;
-          flagHold = window.setTimeout(() => {
-            skipFlag = true;
-            s.push('marks');
-          }, 510);
-        }}
-        onpointerup={() => clearTimeout(flagHold)}
-        onpointercancel={() => clearTimeout(flagHold)}
-        onclick={() => {
-          if (!skipFlag) void flag();
-          skipFlag = false;
-        }}
-      >
-        <Icon name="flag" solid={marked} size={18} />{#if s.edits.marks.length}<sup>
-            {s.edits.marks.length}
-          </sup>{/if}
-      </button>
-    </div>
-    {#if seeking !== null}
-      {const dst = $derived(lines[currentLine(a.pack, seeking)])}
-      <div class="seek-hud"><b>{stamp(seeking)}</b>{unitsText(correctedLine(dst, s.edits))}</div>
-    {/if}
-    <div class="rail" aria-hidden="true">
-      <div class="rail-fill" style:transform={'scaleX(' + fraction + ')'}></div>
-      {#each sectionIds.slice(1) as b}<i
-          style:left={(a.manual ? b.i / lines.length : b.at / a.duration) * 100 + '%'}
-        ></i>{/each}
-    </div>
-    <footer class="transport" inert={!controls}>
-      <button class="route" aria-label="演唱模式与校时" onclick={() => s.push('mode')}>
-        <strong>{label}</strong><small>
-          {a.manual ? index + 1 + ' / ' + lines.length : stamp(a.time) + ' / ' + stamp(a.duration)}
-        </small>
-      </button>
-      <div class="play-group">
         <button
-          class="icon"
-          aria-label="上一句"
-          disabled={index === 0}
+          class={['flag', { marked }]}
+          aria-label={marked ? '取消标记' : '标记这句'}
+          aria-pressed={marked}
+          onpointerdown={() => {
+            skipFlag = false;
+            flagHold = window.setTimeout(() => {
+              skipFlag = true;
+              s.push('marks');
+            }, 510);
+          }}
+          onpointerup={() => clearTimeout(flagHold)}
+          onpointercancel={() => clearTimeout(flagHold)}
           onclick={() => {
-            void a.jump(index - 1);
-            reveal();
+            if (!skipFlag) void flag();
+            skipFlag = false;
           }}
         >
-          <Icon name="prev" size={23} />
-        </button>
-        {#if !a.manual}<button
-            class="run icon"
-            aria-label={a.running ? '暂停' : '播放'}
-            disabled={a.busy}
-            onclick={() => a.toggle()}
-          >
-            <Icon name={a.running ? 'pause' : 'play'} size={24} />
-          </button>{/if}
-        <button
-          class="icon"
-          aria-label="下一句"
-          onclick={() => {
-            void a.jump(index + 1);
-            reveal();
-          }}
-        >
-          <Icon name="next" size={23} />
+          <Icon name="flag" solid={marked} size={18} />{#if s.edits.marks.length}<sup>
+              {s.edits.marks.length}
+            </sup>{/if}
         </button>
       </div>
-      <div class="right-tools">
-        {#if !a.manual}
-          <button
-            aria-label="单句循环"
-            aria-pressed={repeated}
-            class="icon repeat"
-            onclick={() => a.loop()}
-          >
-            <Icon name="loop" size={20} />
-          </button>
-        {/if}
-        <button class="adjust" aria-label="微调当前句" onclick={() => s.edit(index)}>
-          <Icon name="settings" size={19} /><span>微调</span>
+      {#if seeking !== null}
+        {const dst = $derived(lines[currentLine(a.pack, seeking)])}
+        <div class="seek-hud"><b>{stamp(seeking)}</b>{unitsText(correctedLine(dst, s.edits))}</div>
+      {/if}
+      <div class="rail" aria-hidden="true">
+        <div class="rail-fill" style:transform={'scaleX(' + fraction + ')'}></div>
+        {#each sectionIds.slice(1) as b}<i
+            style:left={(a.manual ? b.i / lines.length : b.at / a.duration) * 100 + '%'}
+          ></i>{/each}
+      </div>
+      <footer class="transport" inert={!controls}>
+        <button class="route" aria-label="演唱模式与校时" onclick={() => s.push('mode')}>
+          <strong>{label}</strong><small>
+            {a.manual ? index + 1 + ' / ' + lines.length : stamp(a.time) + ' / ' + stamp(a.duration)}
+          </small>
         </button>
-        {#if a.audio && double}
+        <div class="play-group">
           <button
-            class="instant"
-            disabled={a.busy}
-            onclick={() => s.changeAudio(a.mode === 'original' ? 'instrumental' : 'original')}
-          >
-            <Icon name="switch" size={19} /><span>切{a.mode === 'original' ? '伴奏' : original}</span>
-          </button>
-        {:else}
-          <button
-            class="instant"
+            class="icon"
+            aria-label="上一句"
+            disabled={index === 0}
             onclick={() => {
-              if (a.audio) void a.jump(index, true);
-              else a.cue();
+              void a.jump(index - 1);
               reveal();
             }}
           >
-            <Icon name="cue" size={19} /><span>
-              {a.manual ? '翻下一句' : a.audio ? '本句复听' : '这句起唱'}
-            </span>
+            <Icon name="prev" size={23} />
           </button>
-        {/if}
+          {#if !a.manual}<button
+              class="run icon"
+              aria-label={a.running ? '暂停' : '播放'}
+              disabled={a.busy}
+              onclick={() => a.toggle()}
+            >
+              <Icon name={a.running ? 'pause' : 'play'} size={24} />
+            </button>{/if}
+          <button
+            class="icon"
+            aria-label="下一句"
+            onclick={() => {
+              void a.jump(index + 1);
+              reveal();
+            }}
+          >
+            <Icon name="next" size={23} />
+          </button>
+        </div>
+        <div class="right-tools">
+          {#if !a.manual}
+            <button
+              aria-label="单句循环"
+              aria-pressed={repeated}
+              class="icon repeat"
+              onclick={() => a.loop()}
+            >
+              <Icon name="loop" size={20} />
+            </button>
+          {/if}
+          <button class="adjust" aria-label="微调当前句" onclick={() => s.edit(index)}>
+            <Icon name="settings" size={19} /><span>微调</span>
+          </button>
+          {#if a.audio && double}
+            <button
+              class="instant"
+              disabled={a.busy}
+              onclick={() => s.changeAudio(a.mode === 'original' ? 'instrumental' : 'original')}
+            >
+              <Icon name="switch" size={19} /><span>切{a.mode === 'original' ? '伴奏' : original}</span>
+            </button>
+          {:else}
+            <button
+              class="instant"
+              onclick={() => {
+                if (a.audio) void a.jump(index, true);
+                else a.cue();
+                reveal();
+              }}
+            >
+              <Icon name="cue" size={19} /><span>
+                {a.manual ? '翻下一句' : a.audio ? '本句复听' : '这句起唱'}
+              </span>
+            </button>
+          {/if}
+        </div>
+      </footer>
+      {#if a.problem}<button class="player-error" onclick={() => s.push('mode')}>
+          {a.problem}　切换模式
+        </button>{/if}
+    {:else}
+      <div class="finale">
+        <p>{toNext ? '下一首' : '这一轮唱完了'}</p>
+        <h2>{toNext ? s.lookup([toNext])[0]?.manifest.song.title : song.title}</h2>
+        <div class="chips">
+          <button class="subtle" onclick={() => s.exit()}>回曲库</button>
+          {#if s.edits.marks.length}<button class="subtle" onclick={() => s.push('marks')}>
+              回看标记 · {s.edits.marks.length}
+            </button>{/if}
+          <button
+            class="primary"
+            onclick={() => s.show(toNext ?? s.lineup[0], s.lineup, a.audio && !s.prefs.room)}
+          >
+            {toNext ? '下一首' : '再唱一遍'}
+          </button>
+        </div>
       </div>
-    </footer>
-    {#if a.problem}<button class="player-error" onclick={() => s.push('mode')}>
-        {a.problem}　切换模式
-      </button>{/if}
-  {:else}
-    <div class="finale">
-      <p>{toNext ? '下一首' : '这一轮唱完了'}</p>
-      <h2>{toNext ? s.lookup([toNext])[0]?.manifest.song.title : song.title}</h2>
-      <div class="chips">
-        <button class="subtle" onclick={() => s.exit()}>回曲库</button>
-        {#if s.edits.marks.length}<button class="subtle" onclick={() => s.push('marks')}>
-            回看标记 · {s.edits.marks.length}
-          </button>{/if}
-        <button
-          class="primary"
-          onclick={() => s.show(toNext ?? s.lineup[0], s.lineup, a.audio && !s.prefs.room)}
-        >
-          {toNext ? '下一首' : '再唱一遍'}
-        </button>
-      </div>
-    </div>
-  {/if}
+    {/if}
+  </div>
 </div>

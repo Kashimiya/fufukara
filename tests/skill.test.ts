@@ -31,6 +31,25 @@ function invoke(dir: string, argv: string[], ok = true) {
   assert.equal(r.status, ok ? 0 : 1, r.stderr || String(r.error));
   return ok ? JSON.parse(r.stdout) : r.stderr;
 }
+test('手翻舞台小样可以随 Skill 携带并离线构建', async (t) => {
+  const folder = temp(t);
+  const r = invoke(folder, [
+    'build',
+    resolve('skills/fufukara/assets/scene-study.json'),
+    'rooftop.ktvpkg',
+    '--base-only',
+  ]);
+  assert.equal(r.lines, 5);
+  assert.equal(r.timing, 'manual');
+  assert.equal(r.events, 4);
+  const { pack } = await loadArchive(readFileSync(join(folder, 'rooftop.ktvpkg')));
+  assert.deepEqual(
+    pack.events.map((e) => e.effect),
+    ['breeze', 'hearts', 'disco', 'verdict'],
+  );
+  assert.ok(pack.lines.every((l) => l.units.every((u) => u.at === undefined)));
+  assert.deepEqual(Object.keys(pack.manifest.files).sort(), ['lyrics', 'stage']);
+});
 test('自包含 Skill，在含空格路径制包，输出已存在时不覆盖', async (t) => {
   const tmp = temp(t),
     input = join(tmp, '原始 草稿.json');

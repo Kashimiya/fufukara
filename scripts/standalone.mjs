@@ -15,10 +15,12 @@ const publicDir = 'mobile/public';
 const source = (file) => readFileSync(publicDir + '/' + file);
 const uri = (key) =>
   'data:' +
-  { '.webp': 'image/webp', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg' }[extname(key)] +
+  { '.woff2': 'font/woff2', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg' }[
+    extname(key)
+  ] +
   ';base64,' +
   source(key).toString('base64');
-const table = { '/chrome.svg': uri('chrome.svg') };
+const table = { '/chrome.svg': uri('chrome.svg'), '/singer.webp': uri('singer.webp') };
 table['/notices/LICENSE.txt'] = readFileSync('LICENSE', 'utf8');
 table['/notices/THIRD_PARTY.txt'] = readFileSync('THIRD_PARTY.md', 'utf8');
 for (const key of readdirSync(publicDir + '/demo', { recursive: true, withFileTypes: false })) {
@@ -35,12 +37,12 @@ let css = output
   .filter((o) => o.fileName.endsWith('.css'))
   .map((a) => String(a.source))
   .join('\n');
-for (const name of ['bay.svg', 'night.webp']) css = css.replaceAll('/' + name, uri(name));
+for (const name of ['bay.svg', 'night.webp', 'nunito.woff2']) css = css.replaceAll('/' + name, uri(name));
 const page = `<!doctype html>
 <html lang="zh-CN"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${digest}'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob: data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<link rel="icon" href="${uri('fufu.svg')}"><title>fufukara</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-${digest}'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob: data:; font-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="${uri('singer.webp')}"><title>fufukara</title>
 <style>${css}</style></head>
 <body style="margin:0;background:#090b18;color:white"><main id="app"></main>
 <script type="module">${script}</script>

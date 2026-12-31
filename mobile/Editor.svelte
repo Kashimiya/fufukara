@@ -20,6 +20,7 @@
   let draft = $state(untrack(() => shown.units[idx].cue));
   let note = $state(untrack(() => marked?.note ?? ''));
   let submitting = $state(false);
+  let field = $state<'cue' | 'note' | undefined>();
   const gaps: { value: Gap; label: string }[] = [
     { value: 'join', label: '连读' },
     { value: 'space', label: '空格' },
@@ -95,7 +96,7 @@
     </div>
   </div>
 {:else}
-  <div class="editor">
+  <div class="editor" data-field={field}>
     <div class="edit-left">
       <div class="row">
         <strong class="original">{line.text}</strong><button
@@ -132,6 +133,9 @@
           <input
             type="text"
             maxlength="300"
+            onfocus={() => {
+              field = 'note';
+            }}
             bind:value={note}
             oninput={(e) => {
               note = e.currentTarget.value;
@@ -160,6 +164,9 @@
         <input
           type="text"
           maxlength="40"
+          onfocus={() => {
+            field = 'cue';
+          }}
           bind:value={draft}
           oninput={(e) => set(e.currentTarget.value)}
           placeholder="自定义谐音"
@@ -291,6 +298,28 @@
       display: grid;
       grid-template-columns: 1.04fr 1fr;
       gap: 22px;
+    }
+  }
+  @media (orientation: landscape) and (max-height: 248px) {
+    .editor[data-field] {
+      display: block;
+    }
+    .editor[data-field='cue'] .edit-left,
+    .editor[data-field='note'] .edit-right,
+    .editor[data-field] .edit-right > :not(.input-label),
+    .editor[data-field] .edit-left > :not(.input-label) {
+      display: none;
+    }
+    .editor[data-field] .input-label {
+      display: block;
+      font-size: 0;
+      margin: 0;
+    }
+    .editor[data-field] input {
+      display: block;
+      width: 100%;
+      height: 43px;
+      font-size: 17px;
     }
   }
 </style>

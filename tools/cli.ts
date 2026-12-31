@@ -11,6 +11,7 @@ import {
   readdirSync,
 } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { findSongs } from './find.js';
 import { phrasing } from './phrasing.js';
 import { applyTiming } from './apply-timing.js';
 import { tmpdir, homedir } from 'node:os';
@@ -29,7 +30,7 @@ import { scaffold, v1Draft } from './source.js';
 const bundled = import.meta.url.endsWith('/cli.mjs');
 const localConfig = fileURLToPath(new URL('./machine.json', import.meta.url));
 const machine = bundled && existsSync(localConfig) ? JSON.parse(readFileSync(localConfig, 'utf8')) : {};
-for (const k of ['FFMPEG', 'FFPROBE', 'FUFUKARA_PYTHON'])
+for (const k of ['FFMPEG', 'FFPROBE', 'FUFUKARA_PYTHON', 'FUFUKARA_MUSIC_DIRS', 'ADB'])
   if (!process.env[k] && machine[k]) process.env[k] = machine[k];
 const baseUrl = new URL(
   import.meta.url.endsWith('/cli.mjs') ? './base.jsonl' : '../lexicon/base.jsonl',
@@ -56,6 +57,7 @@ const help = `fufukara · Node 22+
   separate MIX OUTPUT_DIR                local HDemucs accompaniment and vocals
   align VOCALS DRAFT.json PROPOSAL.json  local MMS_FA timing proposal
   apply DRAFT.json TIMED.json --alignment PROPOSAL.json [--reviewed lineID,...]
+  find SONGS.json [--root MUSIC] [--root MORE] [--phone SERIAL] [--catalog] [--report NEW.json]
   probe FILE [FILE ...]                 inspect local media
   compare ORIGINAL INSTRUMENTAL         check alignment in three windows
   read ja|ko TEXT [--lex MY.jsonl]      kana / hangul → ready units
@@ -69,7 +71,7 @@ const help = `fufukara · Node 22+
   feedback EDITS.fufupatch              read local corrections and marks
   learn EDITS.fufupatch [NEW.jsonl] [--lex CURRENT.jsonl]
 Omit NEW.jsonl to version the personal lexicon. --base-only ignores personal defaults.
-All outputs are new files. No uploads or downloads.`;
+Outputs are new files. Only --catalog requests public release metadata, never audio.`;
 const textFile = (p: string) => readFileSync(p, 'utf8').replace(/^\uFEFF/, '');
 function jsonFile(path: string) {
   return JSON.parse(textFile(path));
@@ -208,6 +210,10 @@ async function main() {
     args: process.argv.slice(2),
     allowPositionals: true,
     options: {
+      root: { type: 'string', multiple: true },
+      phone: { type: 'string' },
+      catalog: { type: 'boolean' },
+      report: { type: 'string' },
       revision: { type: 'string' },
       'base-only': { type: 'boolean' },
       bpm: { type: 'string' },
@@ -248,6 +254,25 @@ async function main() {
   if (command === 'profile')
     return { active: userFile ?? null, personal: privateLex.length, base: base.length };
   check(input, '请提供输入，使用 --help 查看用法');
+  if (command === 'find') {
+    const report = await findSongs(jsonFile(input), v);
+    if (v.report) {
+      safeWrite(v.report, JSON.stringify(report, null, 2) + '\n');
+      return {
+        file: v.report,
+        checked: report.checked,
+        warnings: report.warnings,
+        tracks: report.results.map((r) => ({
+          id: r.id,
+          status: r.status,
+          local: r.files.length,
+          originals: r.catalog.original.length,
+          accompaniments: r.catalog.instrumental.length,
+        })),
+      };
+    }
+    return report;
+  }
   if (command === 'learn') {
     check(out || (!v.lex && !v['base-only']), '使用显式词库时请明确提供新输出路径');
     const { lines, added } = learn(readFeedback(input), privateLex);

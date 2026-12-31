@@ -17,6 +17,18 @@ let sequence = 0;
 const handlers = new Set<(e: DeviceNotice) => void>();
 if (native)
   window.fufuReply = (id, ok, body) => {
+    if (id === 'cutout' && body) {
+      const values = body.split(',').map(Number);
+      if (values.length === 4 && values.every((x) => Number.isFinite(x) && x >= 0)) {
+        ['left', 'top', 'right', 'bottom'].forEach((side, i) => {
+          document.documentElement.style.setProperty(
+            '--cut-' + side,
+            values[i] / window.devicePixelRatio + 'px',
+          );
+        });
+      }
+      return;
+    }
     const req = waiting.get(id);
     if (req) {
       waiting.delete(id);

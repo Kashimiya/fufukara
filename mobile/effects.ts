@@ -435,6 +435,234 @@ function water(c: Pen, p: number, col: string) {
     c.stroke();
   }
 }
+/** A physical stamp lands once. A small deterministic paper texture is baked into its mask. */
+let stamp: HTMLCanvasElement | undefined;
+function inkMark() {
+  if (stamp) return stamp;
+  const tile = document.createElement('canvas');
+  tile.width = 600;
+  tile.height = 380;
+  const g = tile.getContext('2d')!;
+  g.translate(300, 190);
+  g.fillStyle = '#fff4da';
+  g.strokeStyle = '#1d1126';
+  g.lineJoin = 'round';
+  g.lineWidth = 24;
+  g.beginPath();
+  g.roundRect(-258, -142, 516, 284, 29);
+  g.fill();
+  g.stroke();
+  g.strokeStyle = '#ec2444';
+  g.lineWidth = 17;
+  g.stroke();
+  g.lineWidth = 5;
+  g.beginPath();
+  g.roundRect(-234, -119, 468, 238, 14);
+  g.stroke();
+  g.fillStyle = '#e61e3b';
+  g.textBaseline = 'middle';
+  g.textAlign = 'center';
+  g.font = '900 183px "Noto Sans CJK SC", "Microsoft YaHei", sans-serif';
+  g.fillText('有罪', 0, -7, 408);
+  g.fillStyle = '#21152f';
+  g.fillRect(-138, 86, 276, 56);
+  g.fillStyle = '#fff7e8';
+  g.font = '900 39px sans-serif';
+  g.fillText('G U I L T Y', 0, 117);
+  // Flecks are fixed to the print as it rebounds.
+  g.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < 580; i++)
+    g.fillRect(seed(i) * 544 - 272, seed(i + 719) * 310 - 155, 1 + seed(i + 91) * 6, 1 + seed(i + 3) * 2);
+  stamp = tile;
+  return tile;
+}
+function verdict(c: Pen, t: number, col: string) {
+  const hit = clamp((t - 0.135) * 2, 0, 1);
+  const x = 805,
+    y = 176;
+  c.save();
+  c.translate(x, y);
+  if (hit > 0) {
+    c.save();
+    c.globalAlpha *= 1 - smooth(hit);
+    const r = 124 + hit * 445;
+    c.strokeStyle = '#fffcdd';
+    c.lineWidth = 16 * (1 - hit) + 2;
+    c.beginPath();
+    c.arc(0, 0, r, 0, tw);
+    c.stroke();
+    for (let i = 0; i < 82; i++) {
+      const a = (i * tw) / 82 + seed(i) * 0.06;
+      const dist = 116 + seed(i + 43) * 425 + 310 * hit;
+      const len = 56 + seed(i) * 320;
+      const ux = cos(a),
+        uy = sin(a);
+      c.fillStyle = i % 3 === 0 ? '#21172b' : i % 3 === 1 ? col : '#fff5cf';
+      c.beginPath();
+      c.moveTo(ux * dist, uy * dist);
+      c.lineTo(ux * (dist + len) - uy * 5, uy * (dist + len) + ux * 5);
+      c.lineTo(ux * (dist + len) + uy * 8, uy * (dist + len) - ux * 8);
+      c.fill();
+    }
+    c.restore();
+    for (let i = 0; i < 32; i++) {
+      const a = (i * tw) / 32,
+        dist = 126 + seed(i + 18) * 600 * hit;
+      c.fillStyle = i % 4 ? col : '#221732';
+      c.beginPath();
+      c.arc(cos(a) * dist, sin(a) * dist + hit * hit * 190, 2 + seed(i) * 6, 0, tw);
+      c.fill();
+    }
+  }
+  const drop = smooth(t / 0.135);
+  const bounce = sin(hit * 40) * Math.exp(-10 * hit);
+  const scale = 1 + 1.45 * (1 - drop) - 0.13 * bounce;
+  c.rotate(-0.29 + 0.32 * (1 - drop) + bounce * 0.06);
+  c.scale(scale, scale);
+  c.drawImage(inkMark(), -171, -108, 342, 216);
+  c.restore();
+}
+
+/** A folded glider follows the tangent to a gust. Keep the trail attached to its tail. */
+function breeze(c: Pen, t: number, col: string) {
+  const position = (s: number) => ({
+    x: -138 + 1380 * s + 125 * sin(s * tw),
+    y: 313 - 159 * s - 94 * sin(3 * PI * s) + 27 * cos(5 * PI * s),
+  });
+  const q = smooth(t * 0.93 + 0.05);
+  for (let j = 0; j < 17; j++) {
+    const u = (j - 8) / 8;
+    const start = q - 0.64;
+    c.strokeStyle = alpha(j % 3 ? col : '#fffce2', 0.6 - 0.41 * Math.abs(u));
+    c.lineWidth = j % 6 === 0 ? 5 : 1.35;
+    c.beginPath();
+    for (let i = 0; i <= 62; i++) {
+      const s = start + (0.64 * i) / 62,
+        p = position(s);
+      const delta = u * (1 - i / 62) * (210 + 42 * sin(i / 8 + j * 0.09));
+      c.lineTo(p.x, p.y + delta);
+    }
+    c.stroke();
+  }
+  for (let j = 0; j < 18; j++) {
+    const p = position(q - 0.68 * seed(j + 40));
+    star(c, p.x, p.y + 105 * sin(7 * j + 4 * t), 3 + seed(28 + j) * 10, '#fff8d6');
+  }
+  const p = position(q),
+    next = position(q + 0.004);
+  c.save();
+  c.translate(p.x, p.y);
+  c.rotate(Math.atan2(next.y - p.y, next.x - p.x) * 0.67);
+  const size = 0.72 + 0.57 * sin(q * PI);
+  c.scale(size, size * (0.73 + 0.25 * cos(4 * PI * q)));
+  glow(c, 0, 0, 140, '#ffffff', 0.48);
+  const plane = (a: number, b: number, d: number, e: number, tint: string) => {
+    c.beginPath();
+    c.moveTo(109, -10);
+    c.lineTo(a, b);
+    c.lineTo(d, e);
+    c.closePath();
+    c.lineJoin = 'round';
+    c.lineWidth = 1.9;
+    c.strokeStyle = '#17387c';
+    c.fillStyle = tint;
+    c.fill();
+    c.stroke();
+  };
+  plane(-109, -80, -50, 0, '#e6ffff');
+  plane(-50, 0, -69, 55, '#619add');
+  plane(-69, 55, -20, 19, '#184589');
+  plane(-20, 19, -75, 79, '#f9ffff');
+  streak(c, -65, -53, 116, 33, col, 4);
+  c.restore();
+}
+const heartRows = ['01100110', '12211221', '12322221', '12222221', '01222210', '00122100', '00011000'];
+function pixelHeart(c: Pen, x: number, y: number, scale: number, col: string) {
+  c.save();
+  c.translate(x, y);
+  c.scale(scale, scale);
+  for (let i = 0; i < heartRows.length; i++) {
+    const row = heartRows[i];
+    for (let j = 0; j < row.length; j++) {
+      if (row[j] === '0') continue;
+      c.fillStyle = row[j] === '1' ? '#20172e' : row[j] === '3' ? '#fffce7' : i >= 4 ? '#f32581' : col;
+      c.fillRect(j - 4, i - 3.5, 1.05, 1.05);
+    }
+  }
+  c.restore();
+}
+function hearts(c: Pen, t: number, col: string) {
+  const k = 1 + 0.19 * Math.pow(Math.max(0, cos(t * tw * 3)), 6);
+  for (let j = 0; j < 23; j++) {
+    const p = (t * (0.55 + 0.5 * seed(j)) + seed(j + 53)) % 1;
+    const x = seed(j + 75) * 1050 - 25 + 46 * sin(j + p * tw);
+    c.save();
+    c.globalAlpha *= ramp(p);
+    pixelHeart(c, x, 532 - p * 580, (2.7 + seed(j + 82) * 6.3) * k, j % 3 ? col : '#ff83ca');
+    c.restore();
+  }
+  c.save();
+  c.translate(813, 162);
+  c.rotate(0.16 * sin(t * tw) - 0.14);
+  glow(c, 0, 0, 180, '#ff4daf', 0.56);
+  pixelHeart(c, 0, 0, 25 * k, col);
+  star(c, 105, -65, 47 * k, '#ffffd6');
+  star(c, -118, 43, 34 * k, '#fff7d3');
+  c.restore();
+}
+
+/** Project a rotating grid on a sphere. Each mirror reflects its own moving strip of light. */
+function disco(c: Pen, t: number, col: string) {
+  const x = 796,
+    y = 141 - 196 * (1 - smooth(t * 4.8)) - 180 * smooth((t - 0.78) * 5);
+  const palette = ['#ff84c1', '#98edff', '#9e86ff', col, '#ffdc89', '#e6f9ff'];
+  for (let i = 0; i < 38; i++) {
+    const a = (i * tw) / 38 + t * 1.9;
+    const shade = palette[i % palette.length];
+    c.fillStyle = alpha(shade, 0.11 + 0.19 * seed(i));
+    c.beginPath();
+    c.moveTo(x, y);
+    c.lineTo(x + 1050 * cos(a), y + 1050 * sin(a));
+    c.lineTo(x + 1050 * cos(a + 0.038), y + 1050 * sin(a + 0.038));
+    c.fill();
+    const radius = 185 + seed(i + 34) * 730;
+    const cx = x + cos(a) * radius,
+      cy = y + sin(a) * radius;
+    if (cx > 0 && cx < 1000 && cy > 0 && cy < 500) star(c, cx, cy, 8 + 16 * seed(i), shade);
+  }
+  c.save();
+  c.translate(x, y);
+  streak(c, 0, -80, 0, -350, '#ffe7bc', 2);
+  glow(c, 0, 0, 224, col, 0.68);
+  c.rotate(-0.21);
+  c.fillStyle = '#21144a';
+  c.beginPath();
+  c.arc(0, 0, 102, 0, tw);
+  c.fill();
+  const rows = 15,
+    step = PI / rows;
+  for (let i = 0; i < rows; i++) {
+    const phi = (i + 0.5) * step - PI / 2;
+    const h = cos(phi) * step * 97 * 0.9;
+    const count = 2 * Math.round(16 * cos(phi));
+    for (let j = 0; j < count; j++) {
+      const a = ((tw * (j / count + t * 0.72)) % tw) - PI;
+      if (Math.abs(a) > PI / 2) continue;
+      const dx = sin(a) * cos(phi) * 99,
+        dy = sin(phi) * 99;
+      const w = ((cos(a) * cos(phi) * tw) / count) * 89;
+      const flash = (cos(a * 5 + phi * 3 - t * 7) + sin(phi * 6 + t * 9) + 2) / 4;
+      c.fillStyle = flash > 0.81 ? '#ffffff' : alpha(palette[(j + 4 * i) % 6], 0.36 + flash * 0.63);
+      c.fillRect(dx - w / 2, dy - h / 2, w, h);
+    }
+  }
+  c.strokeStyle = '#fffdeb';
+  c.lineWidth = 2;
+  c.stroke();
+  star(c, -60, -57, 30 + 23 * Math.pow(cos(t * 6), 4), '#ffffea');
+  star(c, 69, 53, 22 + 18 * Math.pow(sin(t * 6), 4), '#fffafb');
+  c.restore();
+}
 function drawCue(c: Pen, e: EventCue, ms: number, power: number) {
   const t = effectPhase(e.at, e.duration, ms);
   if (t <= 0 || t >= 1) return;
@@ -442,6 +670,18 @@ function drawCue(c: Pen, e: EventCue, ms: number, power: number) {
   const opacity = power * e.power * ramp(t);
   c.globalAlpha = opacity;
   switch (e.effect) {
+    case 'verdict':
+      verdict(c, t, e.tint ?? '#fa2948');
+      break;
+    case 'breeze':
+      breeze(c, t, e.tint ?? '#a3f8ff');
+      break;
+    case 'hearts':
+      hearts(c, t, e.tint ?? '#ff65bf');
+      break;
+    case 'disco':
+      disco(c, t, e.tint ?? '#bb9aff');
+      break;
     case 'wings':
     case 'fallen':
       wings(c, t, e.effect === 'fallen', e.tint ?? '#ffedbe');

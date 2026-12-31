@@ -73,7 +73,7 @@ export function defaults(): Prefs {
     tab: 'all',
     room: true,
     theme: 'bay',
-    follow: false,
+    follow: true,
     power: 1,
     awake: true,
     order: 'new',

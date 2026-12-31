@@ -374,14 +374,10 @@
   color: #121217;
 }
 [data-theme='press'] .top .brand {
-  color: #121217;
-  background: #161318;
-  padding: 5px 13px;
-  transform: skew(-10deg);
-  color: #d1ff27;
+  color: #141119;
 }
-[data-theme='press'] .top .brand svg {
-  --brand-ink: #fff;
+[data-theme='press'] .top .brand .name span {
+  color: #61125d;
 }
 [data-theme='press'] .spotlight {
   border-radius: 0;

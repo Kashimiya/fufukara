@@ -322,6 +322,7 @@
 .main-text {
   display: block;
   white-space: pre-wrap;
+  text-wrap: balance;
   font:
     900 var(--lyric)/1.29 'Noto Sans CJK SC',
     'Microsoft YaHei',
@@ -332,7 +333,8 @@
   -webkit-text-stroke: 0.016em;
   overflow-wrap: anywhere;
 }
-.main-text > span {
+.main-text .phrase,
+.main-text .phrase > span {
   display: inline-block;
   position: relative;
   max-width: 100%;
@@ -483,6 +485,9 @@
 [data-theme='aqua'] .verse {
   filter: drop-shadow(0 2px 6px #010718ac);
 }
+[data-theme='aqua'] .main-text {
+  filter: drop-shadow(0 1px 3px #042452ae);
+}
 [data-theme='press'] .stage {
   background: #d3ff27;
   --type: #fff;
@@ -520,6 +525,8 @@
 }
 [data-theme='press'] .verse-wrap {
   width: 92%;
+  /* Reserve the vertical projection of the tilted lyric card above the progress bar. */
+  height: calc(100% - 2.35vw);
   transform: rotate(-3deg);
   translate: 0 -1.45vh;
 }
@@ -963,4 +970,34 @@
     top: 0;
     right: -1.2vw;
   }
+}
+.safe-stage {
+  position: absolute;
+  left: var(--cut-left, 0px);
+  right: var(--cut-right, 0px);
+  top: var(--cut-top, 0px);
+  bottom: var(--cut-bottom, 0px);
+  pointer-events: none;
+}
+.safe-stage .transport,
+.safe-stage .stage-head,
+.safe-stage .finale,
+.safe-stage .player-error {
+  pointer-events: auto;
+}
+.stage.clean .stage-head,
+.stage.clean .transport {
+  pointer-events: none;
+}
+[data-theme='bay'] .stage-head,
+[data-theme='midnight'] .stage-head,
+[data-theme='aqua'] .stage-head,
+[data-theme='bay'] .transport,
+[data-theme='midnight'] .transport,
+[data-theme='aqua'] .transport {
+  filter: drop-shadow(0 1px 4px #0008);
+}
+[data-theme='bay'] .stage[data-scene] .transport,
+[data-theme='midnight'] .stage[data-scene] .transport {
+  background: linear-gradient(transparent, #050a21bf);
 }

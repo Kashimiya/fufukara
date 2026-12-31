@@ -14,6 +14,10 @@ export const SCENES = [
   'eclipse',
   'signal',
   'snow',
+  'verdict',
+  'breeze',
+  'hearts',
+  'disco',
 ] as const;
 export type Scene = (typeof SCENES)[number];
 export type Language = 'ja' | 'ko' | 'en' | 'mixed';

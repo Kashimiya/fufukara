@@ -55,9 +55,23 @@ const strip = (meta, lines, stage, files) => {
   }
   lines.forEach((l) => l.units.forEach((u) => delete u.at));
 };
-const hand = fixture('manual', 1, (m, ...args) => {
-  strip(m, ...args);
-  Object.assign(m.song, { id: 'hand', timing: 'manual', title: '手翻测试' });
+const cameos = ['verdict', 'breeze', 'hearts', 'disco'];
+const hand = fixture('manual', 1, (m, lines, stage, files) => {
+  const stageInfo = m.files.stage;
+  strip(m, lines, stage, files);
+  m.files.stage = stageInfo;
+  stage.splice(
+    0,
+    stage.length,
+    ...cameos.map((effect, i) => ({
+      line: lines[i + 1].id,
+      at: lines[i + 1].at,
+      effect,
+      power: 1,
+      duration: 3000,
+    })),
+  );
+  Object.assign(m.song, { id: 'hand', timing: 'manual', title: '手翻测试', theme: 'press' });
 });
 const plain = fixture('line', 1, (m, ...args) => {
   strip(m, ...args);
@@ -190,7 +204,7 @@ try {
   await until(
     () =>
       p.evaluate(
-        () => document.images.length === 3 && Array.from(document.images).every((i) => i.naturalWidth > 0),
+        () => document.images.length === 4 && Array.from(document.images).every((i) => i.naturalWidth > 0),
       ),
     'covers',
   );
@@ -237,8 +251,29 @@ try {
   await tap('唱 手翻测试');
   await resize(752, 360);
   assert.equal(await q('.run').count(), 0);
-  await tap('翻下一句');
-  assert.match(await text('.part'), /2 \/ 8/);
+  assert.equal(await q('.shell').getAttribute('data-theme'), 'press');
+  assert.ok((await q('.main-text > .phrase').count()) > 1);
+  for (const [i, effect] of cameos.entries()) {
+    await tap('翻下一句');
+    await until(async () => (await q('.stage').getAttribute('data-scene')) === effect, effect);
+    await settle(250);
+    assert.ok((await text('.part')).includes(i + 2 + ' / 8'));
+    assert.ok(
+      await q('canvas.effects').evaluate((canvas) => {
+        const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data;
+        for (let n = 3; n < data.length; n += 64) if (data[n] > 60) return true;
+        return false;
+      }),
+      effect + ' painted',
+    );
+    await checkFit('manual ' + effect);
+  }
+  await tap('上一句');
+  await until(
+    async () => (await q('.stage').getAttribute('data-scene')) === 'hearts',
+    'replay manual hearts',
+  );
+  m('按词组换行、四种新卡点和回翻重播');
   await tap('退出演唱');
   await tap('唱 逐行测试');
   await click('.instant');

@@ -103,6 +103,7 @@
     aria-modal="true"
     aria-label={titles[panel]}
     tabindex="-1"
+    data-panel={panel}
     bind:this={sheet}
   >
     <div class="drawer-head">
@@ -332,13 +333,13 @@
           <Icon name="reset" /><span>恢复内置示例</span>
         </button>
         <button class="choice" onclick={() => s.push('info')}>
-          <Icon name="info" /><span>关于 fufukara</span><small>0.1.0</small>
+          <Icon name="info" /><span>关于 fufukara</span><small>0.2.0</small>
         </button>
       {:else if panel === 'info'}
         <div class="stack">
           <h3>fufukara</h3>
           <p class="hint">
-            个人日韩语演唱助手 · 0.1.0<br />歌曲、标记和修正保存在此设备。换机前请保留原始歌曲包并导出修正。
+            个人日韩语演唱助手 · 0.2.0<br />歌曲、标记和修正保存在此设备。换机前请保留原始歌曲包并导出修正。
           </p>
           <p class="hint">
             两个内置作品是原创节拍练习，曲目与艺名为示例。引导轨在每个入音处加了节拍提示，伴奏轨为纯器乐。封面与器乐由

@@ -1,5 +1,7 @@
 # fufukara
 
+<img src="mobile/public/singer.webp" width="112" alt="戴着薄荷绿耳机，手持珊瑚色麦克风的白猫">
+
 一款给自己在 KTV 唱日韩歌用的离线提词器。AI 在进包房前做好歌曲包，手机负责让我看清下一句，跟上下一拍。
 
 ![湾岸夜行舞台，天使出现时白翼展开](docs/screens/wings.webp)
@@ -12,6 +14,14 @@
 
 编排见 [原始制包草稿](examples/bay.json)。效果写在具体的一次演唱位置，手机无需理解歌词、访问模型或监听现场音响。
 
+**也可以只靠手翻讲一个小故事。** [屋上郵便局](skills/fufukara/assets/scene-study.json) 里，第一句没有动效。一封信折成纸飞机飞出去，回信是像素爱心。屋顶的水塔变成舞池镜球，最后给偷心贼盖下「有罪」章。这四个动作都能复用。完整动作表和参数见 [语境卡点](skills/fufukara/references/direction.md)。
+
+| 纸飞机送信 · 千禧水族馆 | 像素回信 · 打歌现场 |
+| --- | --- |
+| ![纸飞机](docs/screens/rooftop-breeze.webp) | ![像素心跳](docs/screens/rooftop-hearts.webp) |
+| 镜球点亮屋顶 · 湾岸夜行 | 给偷心贼的判决 · 打歌现场 |
+| ![镜球](docs/screens/rooftop-disco.webp) | ![盖下判决章](docs/screens/rooftop-verdict.webp) |
+
 ## 直接试唱
 
 安装自己构建的 Android 包，或用现代浏览器打开单文件版。首次启动会放入两首原创练习小样，分别为 36 秒日语和 30 秒韩语混英文。两条音轨是加了入音提示的**节拍引导**和**纯器乐**，均没有真人演唱。自己的包可放原唱和对应伴奏。
@@ -20,7 +30,7 @@
 - **练习**　点曲库左下角切到在家练习。播放时切原唱与伴奏，或重复听当前句。点时间校准字幕，可单独记住该录音的偏移。
 - **修正**　长按主行或点「微调」，可以换字、保留罗马音、调整空格和换气。点旗子先记下来，长按旗子回看。想在其他歌沿用才勾「以后这样念」。
 - **歌单**　曲库加号加入今晚，能调整顺序。在家练习时，从已排好的歌单开始播放可连续播放。包房模式在歌尾等待确认，避免现场还没点下一首就抢跑。
-- **舞台**　从首页设置全局外观，从演唱页为该曲单独选择。关闭或减轻效果不改变歌词时间。点空白处可以找回工具栏。
+- **舞台**　默认采用歌曲包推荐的舞台。从首页设置全局外观，从演唱页为该曲单独选择。关闭或减轻效果不改变歌词时间。点空白处可以找回工具栏。
 
 | 打歌现场 | 磁带机 | 千禧水族馆 |
 | --- | --- | --- |
@@ -32,7 +42,7 @@
 
 > 用 $fufukara 处理我指定文件夹里的两首歌。优先使用现有伴奏，按我以前的读法处理谐音，结合整段歌词做几个卡点。生成可以直接导入的包，只告诉我需要处理的例外。
 
-先提供可用录音和歌词。缺少伴奏可用本地模型分离。已有可信时间轴时沿用，只有文本时可尝试本地强制对齐，结果不可靠就保留逐行或手动提词。用户自备的音乐与文字请按适用授权使用。
+只给歌单也可以。Skill 会在有权限的本机、Android 共享曲库和已连接的个人文件库里找原唱与伴奏。见 [音源查找与版本判断](skills/fufukara/references/finding.md)。可选的发行目录只查询元数据，不下载音频。找不到同版伴奏时，能从已有原唱本地分轨。已有可信时间轴时沿用，只有文本时可尝试本地强制对齐，结果不可靠就保留逐行或手动提词。用户自备的音乐与文字请按适用授权使用。
 
 手机在「设置 → 导出修正和歌单」生成 `.fufupatch`。将它交回 Skill，已确认偏好会写入个人版本化词库。手改保存在歌曲包之外，更新时需要录音、原句和读音能对应。重装前**保留原歌曲包和手改备份**。导出的修正没有整首音频。Android 和浏览器的存储独立，浏览器清站点数据会清掉本地曲库。
 
@@ -52,6 +62,7 @@ npm run verify
 | `npm run dev` | 在回环地址预览移动端 |
 | `npm run skill:install` | 安装到 `$CODEX_HOME/skills/fufukara`，缺省为 `~/.codex/skills/fufukara` |
 | `npm run skill:zip` | 生成可在其他设备解压的自包含 Skill，不含本机设置和模型权重 |
+| `npm run pack -- find songs.json --root Music --report matches.json` | 按清单核对录音、伴奏和不同版次 |
 | `npm run pack -- --help` | 查看制包、反馈和升级命令 |
 | `npm run test:ui` | 用 Chrome 检查构建版，含真实媒体播放、五种尺寸与修订保护 |
 | `npm run test:offline` | 对单文件离线版重复主流程 |
@@ -66,6 +77,7 @@ npm run verify
 ```sh
 npm run pack -- build skills/fufukara/assets/mini.json out/mini.ktvpkg --base-only
 npm run pack -- verify out/mini.ktvpkg --detail
+npm run pack -- build skills/fufukara/assets/scene-study.json out/rooftop.ktvpkg --base-only
 ```
 
 制包命令不会覆盖已有输出。要重做同一个录音请保留 ID、提高修订号并使用新文件名。升级原 gianfans 导出可运行 `npm run pack -- upgrade old.ktvpkg out/new.ktvpkg`。只迁移演唱所需的活动分组及其媒体，请保留原包。
