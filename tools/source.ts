@@ -1,7 +1,7 @@
 import { check, int, cleanString, type Language, type Song, type Unit } from '../shared/model.js';
 import type { Draft, DraftLine } from './compiler.js';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, openSync, closeSync, readSync } from 'node:fs';
 import { basename, extname } from 'node:path';
 import { probe } from './media.js';
 
@@ -78,17 +78,26 @@ export function fromText(
 export function scaffold(input: string, media?: string, lang?: Language) {
   const raw = readFileSync(input, 'utf8');
   const info = media ? probe(media) : undefined;
-  const songId =
-    'take-' +
-    createHash('sha256')
-      .update(media ? readFileSync(media) : raw)
-      .digest('hex')
-      .slice(0, 20);
+  // Videos may be much larger than a song pack. Preserve the existing ID algorithm
+  // while only reading one chunk into memory at a time.
+  const hash = createHash('sha256');
+  if (media) {
+    const chunk = Buffer.allocUnsafe(1024 * 1024);
+    const fd = openSync(media, 'r');
+    try {
+      let n;
+      while ((n = readSync(fd, chunk, 0, chunk.length, null)) > 0) hash.update(chunk.subarray(0, n));
+    } finally {
+      closeSync(fd);
+    }
+  } else hash.update(raw);
+  const songId = 'take-' + hash.digest('hex').slice(0, 20);
   const result = fromText(raw, {
     songId,
     title: info?.title || basename(input, extname(input)),
     artist: info?.artist || '待填歌手',
-    duration: info?.duration,
+    duration:
+      info?.audioTracks.length === 1 ? (info.audioTracks[0].duration ?? info.duration) : info?.duration,
     lang,
   });
   if (info?.album) result.draft.song.album = info.album;

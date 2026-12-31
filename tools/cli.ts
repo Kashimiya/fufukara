@@ -25,7 +25,16 @@ import { loadArchive, decodeArchive, digest, parseJson } from '../shared/pack.js
 import { parseFeedback, type Feedback } from '../shared/changes.js';
 import { audit, compileSong, makeLines, type Assets, type Draft } from './compiler.js';
 import { alternatives, dictionary, readings, resolveUnits, type Entry } from './lexicon.js';
-import { assetsFor, probe, compareTracks, audioFile, coverFile, run, ffmpeg } from './media.js';
+import {
+  assetsFor,
+  probe,
+  compareTracks,
+  audioFile,
+  coverFile,
+  run,
+  ffmpeg,
+  extractVideo,
+} from './media.js';
 import { scaffold, v1Draft } from './source.js';
 
 const bundled = import.meta.url.endsWith('/cli.mjs');
@@ -59,7 +68,8 @@ const help = `fufukara · Node 22+
   align VOCALS DRAFT.json PROPOSAL.json  local MMS_FA timing proposal
   apply DRAFT.json TIMED.json --alignment PROPOSAL.json [--reviewed lineID,...]
   find SONGS.json [--root MUSIC] [--root MORE] [--phone SERIAL] [--catalog] [--report NEW.json]
-  probe FILE [FILE ...]                 inspect local media
+  probe FILE [FILE ...]                 inspect local media and audio tracks
+  extract VIDEO NEW.mp3 [--track N]     extract a local audio track (first = 1)
   compare ORIGINAL INSTRUMENTAL         check alignment in three windows
   read ja|ko TEXT [--lex MY.jsonl]      kana / hangul → ready units
   lookup ja|ko SYLLABLE                 inspect built-in alternatives
@@ -213,6 +223,7 @@ async function main() {
     allowPositionals: true,
     options: {
       root: { type: 'string', multiple: true },
+      track: { type: 'string' },
       phone: { type: 'string' },
       catalog: { type: 'boolean' },
       report: { type: 'string' },
@@ -246,6 +257,10 @@ async function main() {
     process.exitCode = child.status ?? 1;
     return;
   }
+  check(
+    v.track === undefined || command === 'extract',
+    '--track 只用于 extract，制包请在草稿中写 audioTrack',
+  );
   check(!v.lex || !v['base-only'], '--base-only 和 --lex 只能选择一个');
   const userFile = v['base-only'] ? undefined : (v.lex ?? personalPath());
   const usesLex = ['profile', 'learn', 'read', 'lookup', 'build', 'units', 'phrasing', 'apply'].includes(
@@ -303,6 +318,18 @@ async function main() {
   if (command === 'phrasing')
     return phrasing(jsonFile(input), lex, v.bpm === undefined ? undefined : Number(v.bpm));
   check(out, '请提供第二个参数，使用 --help 查看用法');
+  if (command === 'extract') {
+    check(extname(out).toLowerCase() === '.mp3', '输出请使用 .mp3 后缀');
+    check(!/^(?:[\\/]{2}|[a-z][a-z0-9+.-]+:)/i.test(out.trim()), '仅支持本机输出路径');
+    check(!existsSync(out), '目标文件已存在，请使用新的输出路径');
+    check(v.track === undefined || /^[1-9]\d*$/.test(v.track), '音轨序号从 1 开始');
+    const { asset, ...source } = extractVideo(input, 'original', {
+      path: input,
+      audioTrack: v.track === undefined ? undefined : Number(v.track),
+    });
+    safeWrite(out, asset.bytes);
+    return { file: out, ...source, duration: asset.duration, bytes: asset.bytes.byteLength };
+  }
   if (command === 'compare') return compareTracks(input, out);
   if (command === 'read' || command === 'lookup') {
     check(['ja', 'ko', 'en', 'mixed'].includes(input), '语种为 ja、ko、en 或 mixed');

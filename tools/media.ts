@@ -1,6 +1,15 @@
-import { resolve, dirname, extname } from 'node:path';
+import { resolve, dirname, extname, join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
-import { readFileSync, statSync, realpathSync } from 'node:fs';
+import {
+  readFileSync,
+  statSync,
+  realpathSync,
+  mkdtempSync,
+  existsSync,
+  unlinkSync,
+  rmdirSync,
+} from 'node:fs';
 import { check, int, LIMITS, type Media } from '../shared/model.js';
 import { type Draft, type Assets, type MediaInput } from './compiler.js';
 
@@ -15,16 +24,45 @@ export function run(exe: string, args: string[], cap = 2 * 1024 * 1024) {
 }
 export const ffmpeg = () => process.env.FFMPEG || 'ffmpeg';
 export const ffprobe = () => process.env.FFPROBE || 'ffprobe';
+/** Accept local video containers only. A web address or a playlist is not a media asset. */
+export const videoContainer = /\.(?:mp4|mkv|webm|m4v|mov|avi)$/i;
+function assertLocal(path: string) {
+  check(
+    typeof path === 'string' && path.trim() && !/^(?:[\\/]{2}|[a-z][a-z0-9+.-]+:)/i.test(path.trim()),
+    '请提供本机文件，不支持网址或共享路径',
+  );
+}
+function mediaInput(path: string) {
+  assertLocal(path);
+  return [
+    '-protocol_whitelist',
+    'file,pipe',
+    ...(videoContainer.test(path)
+      ? ['-format_whitelist', 'mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,avi']
+      : []),
+  ];
+}
+interface StreamInfo {
+  codec_type: string;
+  codec_name?: string;
+  sample_rate?: string;
+  channels?: number;
+  width?: number;
+  height?: number;
+  duration?: string;
+  start_time?: string;
+  tags?: { title?: string; language?: string; handler_name?: string };
+}
+
 export function probe(path: string) {
   const r = run(ffprobe(), [
     '-v',
     'error',
-    '-protocol_whitelist',
-    'file,pipe',
+    ...mediaInput(path),
     '-of',
     'json',
     '-show_entries',
-    'format=duration:format_tags:stream=codec_type,codec_name,width,height,sample_rate,channels',
+    'format=duration:format_tags:stream=codec_type,codec_name,width,height,sample_rate,channels,duration,start_time:stream_tags=language,title,handler_name',
     resolve(path),
   ]);
   const { streams, format } = JSON.parse(r.toString('utf8'));
@@ -34,11 +72,23 @@ export function probe(path: string) {
   for (const [key, value] of Object.entries(format?.tags ?? {})) {
     if (typeof value === 'string') tags.set(key.toLowerCase().replace(/[ _-]/g, ''), value);
   }
-  const a = streams.find((s: any) => s.codec_type === 'audio');
-  const v = streams.find((s: any) => s.codec_type === 'video');
+  const all: StreamInfo[] = Array.isArray(streams) ? streams : [];
+  const tracks = all.filter((s) => s.codec_type === 'audio');
+  const a = tracks[0],
+    v = all.find((s) => s.codec_type === 'video');
+  const audioTracks = tracks.map((s, i) => ({
+    number: i + 1,
+    codec: s.codec_name,
+    channels: s.channels,
+    title: s.tags?.title ?? s.tags?.handler_name,
+    language: s.tags?.language,
+    start: Number.isFinite(Number(s.start_time)) ? Math.round(Number(s.start_time) * 1000) : undefined,
+    duration: Math.round(Number(s.duration) * 1000) || undefined,
+  }));
   return {
     duration: Math.round(Number(format?.duration) * 1000) || 0,
-    codec: a?.codec_name as string | undefined,
+    audioTracks,
+    codec: a?.codec_name,
     rate: Number(a?.sample_rate) || undefined,
     channels: a?.channels as number | undefined,
     width: v?.width as number | undefined,
@@ -89,6 +139,78 @@ export function audioFile(path: string, role: Media, decl: MediaInput) {
     origin: decl.origin ?? ('supplied' as const),
   };
 }
+/** Convert a selected audio stream in an existing personal recording. Only the
+ * verified MP3 bytes survive, never the original container or its metadata. */
+export function extractVideo(source: string, role: Media, decl: MediaInput) {
+  assertLocal(source);
+  check(videoContainer.test(source), '需要 MP4、MKV、MOV、M4V、AVI 或 WebM 本地视频');
+  const path = realpathSync(source);
+  assertLocal(path);
+  check(videoContainer.test(path) && statSync(path).isFile(), '视频素材必须是本机普通文件');
+  const info = probe(path);
+  check(info.audioTracks.length > 0, '视频没有可用音轨');
+  check(
+    decl.audioTrack !== undefined || info.audioTracks.length === 1,
+    '视频包含多条音轨，请先 probe 核对，再用 --track 或 audioTrack 指定音轨序号',
+  );
+  const n = decl.audioTrack ?? 1;
+  check(int(n, 1, info.audioTracks.length), '音轨序号超出范围，第一轨为 1');
+  const stream = info.audioTracks[n - 1];
+  const expected = stream.duration ?? info.duration;
+  check(int(expected, 1, 7320000), '音轨时长未知或超出上限');
+  const folder = mkdtempSync(join(tmpdir(), 'fufu-local-'));
+  const temp = join(folder, 'selected.mp3');
+  try {
+    const passthrough = stream.codec === 'mp3';
+    const codec = passthrough
+      ? ['-c:a', 'copy']
+      : [
+          '-c:a',
+          'libmp3lame',
+          '-q:a',
+          '2',
+          ...(stream.channels && stream.channels > 2 ? ['-ac', '2'] : []),
+        ];
+    run(ffmpeg(), [
+      '-hide_banner',
+      '-loglevel',
+      'error',
+      '-nostdin',
+      '-xerror',
+      '-n',
+      ...mediaInput(path),
+      '-i',
+      path,
+      '-map',
+      '0:a:' + (n - 1),
+      '-vn',
+      '-dn',
+      '-sn',
+      '-map_metadata',
+      '-1',
+      '-map_metadata:s:a',
+      '-1',
+      '-map_chapters',
+      '-1',
+      ...codec,
+      temp,
+    ]);
+    const asset = audioFile(temp, role, decl);
+    if (stream.duration)
+      check(Math.abs(stream.duration - asset.duration) < 300, '提取前后音轨时长异常，请核对源文件');
+    return {
+      asset,
+      track: n,
+      sourceCodec: stream.codec,
+      sourceStart: stream.start,
+      mode: passthrough ? 'copy' : 'encode',
+    };
+  } finally {
+    if (existsSync(temp)) unlinkSync(temp);
+    rmdirSync(folder);
+  }
+}
+
 export function coverFile(path: string) {
   const p = probe(path);
   check(!p.codec && p.width && p.height && p.width * p.height <= 64_000_000, '封面应为有效的图片');
@@ -132,18 +254,27 @@ export function coverFile(path: string) {
 export function assetsFor(d: Draft, source: string): Assets {
   const result: Assets = {};
   const locate = (p: string) => {
-    check(
-      typeof p === 'string' && p.trim() && !p.startsWith('\\\\') && !p.startsWith('//'),
-      '请提供本机素材路径',
-    );
+    assertLocal(p);
     const absolute = realpathSync(resolve(dirname(source), p));
+    assertLocal(absolute);
     check(statSync(absolute).isFile(), '素材不是普通文件');
     return absolute;
   };
   if (d.files?.cover) result.cover = coverFile(locate(d.files.cover));
+  const used = new Set<string>();
   for (const role of ['original', 'instrumental'] as const) {
     const track = d.files?.[role];
-    if (track) result[role] = audioFile(locate(track.path), role, track);
+    if (!track) continue;
+    const path = locate(track.path);
+    if (videoContainer.test(path)) {
+      const key = path + '#' + (track.audioTrack ?? 1);
+      check(!used.has(key), '同一视频的同一轨不能兼作原唱和伴奏');
+      used.add(key);
+      result[role] = extractVideo(path, role, track).asset;
+    } else {
+      check(track.audioTrack === undefined, 'audioTrack 只用于选择视频内的音轨');
+      result[role] = audioFile(path, role, track);
+    }
   }
   return result;
 }

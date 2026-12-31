@@ -24,6 +24,8 @@ import { zipSync, type Zippable } from 'fflate';
 
 export interface MediaInput {
   path: string;
+  /** One-based audio stream inside a local video. Never serialized in the pack. */
+  audioTrack?: number;
   offset?: number;
   origin?: Attachment['origin'];
 }

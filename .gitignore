@@ -21,6 +21,12 @@ Thumbs.db
 *.flac
 *.m4a
 *.ogg
+*.mp4
+*.mkv
+*.webm
+*.mov
+*.m4v
+*.avi
 *.lrc
 *.qrc
 *.krc

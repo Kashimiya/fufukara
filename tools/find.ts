@@ -5,7 +5,7 @@ import { homedir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { setTimeout as delay } from 'node:timers/promises';
 import { check, cleanString, displayError, ID, int, isObject } from '../shared/model.js';
-import { probe } from './media.js';
+import { probe, videoContainer } from './media.js';
 
 export interface Request {
   id: string;
@@ -31,6 +31,7 @@ export type Source = {
   artwork?: string;
   size?: number;
   audio?: boolean;
+  audioTracks?: ReturnType<typeof probe>['audioTracks'];
 };
 type Role = 'original' | 'instrumental' | 'lyrics' | 'cover';
 export interface Candidate extends Source {
@@ -39,7 +40,7 @@ export interface Candidate extends Source {
   review: string[];
   releaseMatch?: { code: string; track: number };
 }
-const audio = /\.(?:mp3|m4a|mp4|ogg|oga|flac|opus|wav|webm|aac|wma|ape|alac|aiff)$/i;
+const audio = /\.(?:mp3|m4a|mp4|mkv|m4v|mov|avi|ogg|oga|flac|opus|wav|webm|aac|wma|ape|alac|aiff)$/i;
 const lyrics = /\.(?:lrc|srt|ttml|vtt|txt)$/i;
 const cover = /\.(?:jpg|jpeg|webp|png)$/i;
 const accompaniment =
@@ -217,8 +218,12 @@ export function rank(req: Request, m: Source): Candidate | null {
   if (m.provider !== 'catalog' && media) {
     if (m.audio === false) review.push('未能解码');
     if (!m.duration) review.push('未知时长');
-    if (!compatible.test(leaf)) review.push('需先转码');
-    if (m.size !== undefined && m.size > 144 * 1024 * 1024) review.push('超过包内音频限制');
+    if (videoContainer.test(leaf)) {
+      if (m.audioTracks?.length !== 1) review.push('先核对视频内的音轨');
+    } else {
+      if (!compatible.test(leaf)) review.push('需先转码');
+      if (m.size !== undefined && m.size > 144 * 1024 * 1024) review.push('超过包内音频限制');
+    }
   }
   if (
     /\b(?:vocals?|acapella|a[\s.-]*cappella)[\s.-]*(?:stem|only|isolated)?\b|干声|纯人声/i.test(
@@ -358,10 +363,15 @@ export function scanFiles(roots: string[], songs: Request[], warnings: string[])
         if (songs.some((s) => rank(s, item))) files.push(item);
         continue;
       }
-      if (size > 0 && size <= maxFile) {
+      if (size > 0 && (size <= maxFile || videoContainer.test(path))) {
         try {
-          const { duration, title, artist, album, codec, track, catalogNumber } = probe(path);
+          const { duration, title, artist, album, codec, track, catalogNumber, audioTracks } = probe(path);
           Object.assign(item, { title, artist, album, duration, track, catalogNumber, audio: !!codec });
+          if (videoContainer.test(path)) {
+            item.audioTracks = audioTracks;
+            if (audioTracks.length === 1 && audioTracks[0].duration)
+              item.duration = audioTracks[0].duration;
+          }
         } catch {
           item.audio = false;
         }
